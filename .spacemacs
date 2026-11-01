@@ -24,7 +24,7 @@ This function should only modify configuration layer settings."
 
    ;; If non-nil then Spacemacs will ask for confirmation before installing
    ;; a layer lazily. (default t)
-   dotspacemacs-ask-for-lazy-installation t
+   dotspacemacs-ask-for-lazy-installation nil
 
    ;; List of additional paths where to look for configuration layers.
    ;; Paths must have a trailing slash (i.e. "~/.mycontribs/")
@@ -32,7 +32,9 @@ This function should only modify configuration layer settings."
 
    ;; List of configuration layers to load.
    dotspacemacs-configuration-layers
-   '(
+   '(yaml
+     csv
+     octave
      ;; ----------------------------------------------------------------
      ;; Example of useful layers you may want to use right away.
      ;; Uncomment some layer names and press `SPC f e R' (Vim style) or
@@ -79,8 +81,13 @@ This function should only modify configuration layer settings."
                                       math-preview
                                       org-ql
                                       org-transclusion
-                                      vulpea
+                                      ;; Latest vulpea is v2 and is a re-write
+                                      ;; that isn't compatible with how I used
+                                      ;; v1, so this is the last v1 version I
+                                      ;; downloaded manually
+                                      '(vulpea :location "~/.emacs.d/localelpa/vulpea-0.4.0/")
                                       org-modern
+                                      elsqlite
                                       )
 
    ;; A list of packages that cannot be updated.
@@ -1145,6 +1152,13 @@ common thing to insert and exclude TODOs."
 
   (use-package vulpea
     :ensure t
+    ;; use-package on emacs < v30 doesn't have the :vc keyword, plus
+    ;; package-vc-install-from-checkout doesn't work on Windows because it can't
+    ;; make a symlink
+    ;; 
+    ;; Latest vulpea is v2 and is a re-write that isn't compatible with how I
+    ;; used v1, so this is the last v1 version I downloaded manually
+    :load-path  "~/.emacs.d/localelpa/vulpea-0.4.0/"
     ;; hook into org-roam-db-autosync-mode you wish to enable
     ;; persistence of meta values (see respective section in README to
     ;; find out what meta means)
@@ -1239,6 +1253,8 @@ tasks."
 
   ;; Use my own find node function that filters out dailies
   (spacemacs/set-leader-keys-for-major-mode 'org-mode "rf" 'dgraham/org-roam-node-find)
+  ;; My filter function is slow, so have the option of using the unfiltered function
+  (spacemacs/set-leader-keys-for-major-mode 'org-mode "rF" 'org-roam-node-find)
 
   ;; Swap insert bindings as most of the time I won't want to go to a new node
   ;; when inserting a link
@@ -1262,6 +1278,16 @@ tasks."
 
   (spacemacs/set-leader-keys-for-major-mode 'org-mode "/" 'dgraham/yank-link)
   (spacemacs/set-leader-keys-for-major-mode 'org-mode "@" 'dgraham/yank-link-href) 
+
+  (org-babel-do-load-languages
+   'org-babel-load-languages (quote ((emacs-lisp . t)
+                                     (sqlite . t)
+                                     (python . t)))) 
+
+  ;; If on Windows
+  ;; Commented out as I didn't get babel SQL to work with in-built sqlite
+  ;;(setq org-babel-sqlite3-command emacsql-sqlite-executable) 
+  ;;(setq shell-command-switch "/c") 
 
   ;;TODO:Change this to be a layer after I move to dofiles repo
   ;;(load "~/.emacs.d/private/local/my-org-writing-mode/my-org-writing-mode.el")
@@ -1361,6 +1387,9 @@ before packages are loaded."
   (setq term-buffer-maximum-size 10000)
 
   (global-set-key (kbd "C-c e") 'eval-and-replace)
+  (global-set-key (kbd "M-Q") 'unfill-paragraph)
+  (global-set-key (kbd "C-M-Q") 'unfill-region)
+  
 
   ;; For the cases where subword-mode isn't enabled or like in verilog-mode
   ;; underscore has been made a word char, allow jumping to a subword
@@ -1378,12 +1407,14 @@ before packages are loaded."
   (dgraham/load-pss-mode)
 
   ;; When using WSL, open URLs in Windows browser
-  (let ((cmd-exe "/mnt/c/Windows/System32/cmd.exe")
-        (cmd-args '("/c" "start")))
-    (when (file-exists-p cmd-exe)
-      (setq browse-url-generic-program  cmd-exe
-            browse-url-generic-args     cmd-args
-            browse-url-browser-function 'browse-url-generic))) 
+  (when (and (eq 'system-type 'gnu/linux)
+             (getenv "WSLENV"))
+    (let ((cmd-exe "/mnt/c/Windows/System32/cmd.exe")
+          (cmd-args '("/c" "start")))
+      (when (file-exists-p cmd-exe)
+        (setq browse-url-generic-program  cmd-exe
+              browse-url-generic-args     cmd-args
+              browse-url-browser-function 'browse-url-generic))))
 
   ;; This requires dotspacemacs-auto-resume-layouts to be true
   (when (string= (system-name) "DESKTOP-U4G2SJR")
@@ -1413,20 +1444,31 @@ before packages are loaded."
   ;;(add-hook 'window-size-change-functions (lambda (frame) (dgraham/adjust-font-size-based-on-display)))
   ;;(add-hook 'after-focus-change-function #'dgraham/adjust-font-size-based-on-display)
 
-  ;; hunspell was installed via chocolatey. I downloaded the en_GB dictionaries
-  ;; from https://cgit.freedesktop.org/libreoffice/dictionaries/plain/en/ and
-  ;; put them in %USERPROFILE%/hunspell. I then set the WINDOWS environment
-  ;; variable DICPATH to that directory. In a Windows PowerShell, do
-  ;; hunspell.exe -D spelltest.txt to show that the SEARCH PATH has been
-  ;; modified and that the en_GB dictionaries are loaded (you have to give a
-  ;; file to see that bit). I set the environment variable LANG to en_GB.
+  ;; hunspell was installed manually as the v1.7.0 from chocolately has a bug,
+  ;; see my journale from 2025-02-12. I downloaded the en_GB dictionaries from
+  ;; https://cgit.freedesktop.org/libreoffice/dictionaries/plain/en/ and put
+  ;; them in %USERPROFILE%/hunspell. I then set the WINDOWS environment variable
+  ;; DICPATH to that directory. In a Windows PowerShell, do hunspell.exe -D
+  ;; spelltest.txt to show that the SEARCH PATH has been modified and that the
+  ;; en_GB dictionaries are loaded (you have to give a file to see that bit). I
+  ;; set the environment variable LANG to en_GB.
   ;;
-  ;; No need to set ispell-program-name or ispell-dictionary. However, there's a
-  ;; bug in ispell.el when parsing the output of hunspell, the path to the .aff
-  ;; file has single backslashes as file path separators, which is file on
-  ;; Windows but elisp interprets that as string escaping so let's define it
-  ;; ourselves. Note I've used forward slashes, which works.
+  ;; No need to set ispell-program-name (as hunspell is on Window's $PATH)or
+  ;; ispell-dictionary (as $LANG is set). However, there's a bug in ispell.el
+  ;; when parsing the output of hunspell, the path to the .aff file has single
+  ;; backslashes as file path separators, which is file on Windows but elisp
+  ;; interprets that as string escaping so let's define it ourselves. Note I've
+  ;; used forward slashes, which works.
   (setq ispell-hunspell-dict-paths-alist '(("en_GB" "C:/Users/derek.graham/hunspell/en_GB.aff")))
+
+  (use-package elsqlite
+    :ensure t
+    ;; Optional: Auto-open .db files in ELSQLite
+    :config
+    (elsqlite-enable-auto-open)
+    ;; Optional: Evil mode keybindings
+    (elsqlite-evil-setup)
+    )
   )
 
 ;; Make sure that clicking on the X button of the window doesn't close
@@ -1528,14 +1570,18 @@ before packages are loaded."
 ;; this through WSL it's the Linux version of Emacs, which doesn't have this
 ;; command
 ;; https://github.com/microsoft/WSL/issues/3907
-(defun w32-shell-execute (operation document &optional parameters show-flag)
-  (if (and operation (not (string= "open" operation)))
-      (error "Don't know how to open %s" document)
-    (call-process "/mnt/c/Windows/System32/cmd.exe" nil nil t "/c" "start" "\"\""
-                  (concat ""
-                          (replace-regexp-in-string "^/mnt/c/" "c:/" document)
-                          "")
-                  )
+(when (and (eq 'system-type 'gnu/linux)
+           (getenv "WSLENV"))
+
+  (defun w32-shell-execute (operation document &optional parameters show-flag)
+    (if (and operation (not (string= "open" operation)))
+        (error "Don't know how to open %s" document)
+      (call-process "/mnt/c/Windows/System32/cmd.exe" nil nil t "/c" "start" "\"\""
+                    (concat ""
+                            (replace-regexp-in-string "^/mnt/c/" "c:/" document)
+                            "")
+                    )
+      )
     )
   )
 
@@ -1664,6 +1710,28 @@ date the user provides."
     )
   )
 
+(require 'ansi-color)
+(defun dgraham/display-ansi-colors ()
+  (interactive)
+  (ansi-color-apply-on-region (point-min) (point-max)))
+
+;; It is the opposite of fill-paragraph    
+;; See https://emacs.stackexchange.com/a/2608
+(defun unfill-paragraph ()
+  "Takes a multi-line paragraph and makes it into a single line of text."
+  (interactive)
+  (let ((fill-column (point-max)))
+    (fill-paragraph nil)))
+
+;; See https://www.emacswiki.org/emacs/UnfillRegion
+(defun unfill-region (beg end)
+  "Unfill the region, joining text paragraphs into a single
+    logical line.  This is useful, e.g., for use with
+    `visual-line-mode'."
+  (interactive "*r")
+  (let ((fill-column (point-max)))
+    (fill-region beg end)))
+
 ;; Do not write anything past this comment. This is where Emacs will
 ;; auto-generate custom variable definitions.
 (defun dotspacemacs/emacs-custom-settings ()
@@ -1687,7 +1755,8 @@ This function is called at the very end of Spacemacs initialization."
  '(org-transclusion-extensions
    '(org-transclusion-src-lines org-transclusion-font-lock org-transclusion-indent-mode))
  '(package-selected-packages
-   '(rg zenburn-theme yasnippet-snippets ws-butler writeroom-mode winum which-key wgrep-helm vulpea volatile-highlights vim-powerline vi-tilde-fringe uuidgen undo-tree treemacs-projectile treemacs-persp treemacs-magit treemacs-icons-dired treemacs-evil toc-org term-cursor symon symbol-overlay string-inflection string-edit-at-point spacemacs-whitespace-cleanup spacemacs-purpose-popwin spaceline space-doc smeargle restart-emacs request rainbow-mode rainbow-delimiters quickrun popwin pcre2el password-generator paradox overseer orgit org-transclusion org-superstar org-rich-yank org-ql org-projectile org-present org-pomodoro org-noter org-mime org-download org-contrib org-cliplink open-junk-file nameless multi-line math-preview macrostep lorem-ipsum link-hint inspector info+ indent-guide hybrid-mode hungry-delete htmlize holy-mode hl-todo highlight-parentheses highlight-numbers highlight-indentation hide-comnt helm-xref helm-themes helm-swoop helm-purpose helm-projectile helm-org-rifle helm-org helm-mode-manager helm-make helm-ls-git helm-git-grep helm-descbinds helm-company helm-comint helm-c-yasnippet helm-ag google-translate golden-ratio gnuplot gitignore-templates git-timemachine git-modes git-messenger git-link flyspell-correct-helm flycheck-package flycheck-elsa flx-ido fancy-battery eyebrowse expand-region evil-visualstar evil-visual-mark-mode evil-unimpaired evil-tutor evil-textobj-line evil-surround evil-snipe evil-org evil-numbers evil-nerd-commenter evil-mc evil-matchit evil-lisp-state evil-lion evil-indent-plus evil-iedit-state evil-goggles evil-exchange evil-evilified-state evil-escape evil-easymotion evil-collection evil-cleverparens evil-args evil-anzu eval-sexp-fu emr elisp-slime-nav elisp-demos elisp-def editorconfig dumb-jump drag-stuff dotenv-mode dired-quick-sort diminish diff-hl devdocs define-word column-enforce-mode clean-aindent-mode centered-cursor-mode browse-at-remote bm auto-yasnippet auto-highlight-symbol auto-dictionary auto-compile all-the-icons aggressive-indent ace-link ace-jump-helm-line))
+   '(elsqlite vulpea use-package org-roam yaml-mode csv-mode counsel-gtags counsel swiper ivy ggtags rg zenburn-theme yasnippet-snippets ws-butler writeroom-mode winum which-key wgrep-helm volatile-highlights vim-powerline vi-tilde-fringe uuidgen undo-tree treemacs-projectile treemacs-persp treemacs-magit treemacs-icons-dired treemacs-evil toc-org term-cursor symon symbol-overlay string-inflection string-edit-at-point spacemacs-whitespace-cleanup spacemacs-purpose-popwin spaceline space-doc smeargle restart-emacs request rainbow-mode rainbow-delimiters quickrun popwin pcre2el password-generator paradox overseer orgit org-transclusion org-superstar org-rich-yank org-ql org-projectile org-present org-pomodoro org-noter org-mime org-download org-contrib org-cliplink open-junk-file nameless multi-line math-preview macrostep lorem-ipsum link-hint inspector info+ indent-guide hybrid-mode hungry-delete htmlize holy-mode hl-todo highlight-parentheses highlight-numbers highlight-indentation hide-comnt helm-xref helm-themes helm-swoop helm-purpose helm-projectile helm-org-rifle helm-org helm-mode-manager helm-make helm-ls-git helm-git-grep helm-descbinds helm-company helm-comint helm-c-yasnippet helm-ag google-translate golden-ratio gnuplot gitignore-templates git-timemachine git-modes git-messenger git-link flyspell-correct-helm flycheck-package flycheck-elsa flx-ido fancy-battery eyebrowse expand-region evil-visualstar evil-visual-mark-mode evil-unimpaired evil-tutor evil-textobj-line evil-surround evil-snipe evil-org evil-numbers evil-nerd-commenter evil-mc evil-matchit evil-lisp-state evil-lion evil-indent-plus evil-iedit-state evil-goggles evil-exchange evil-evilified-state evil-escape evil-easymotion evil-collection evil-cleverparens evil-args evil-anzu eval-sexp-fu emr elisp-slime-nav elisp-demos elisp-def editorconfig dumb-jump drag-stuff dotenv-mode dired-quick-sort diminish diff-hl devdocs define-word column-enforce-mode clean-aindent-mode centered-cursor-mode browse-at-remote bm auto-yasnippet auto-highlight-symbol auto-dictionary auto-compile all-the-icons aggressive-indent ace-link ace-jump-helm-line))
+ '(safe-local-variable-values '((org-confirm-babel-evaluate)))
  '(verilog-indent-level 2)
  '(verilog-indent-level-behavioral 2)
  '(verilog-indent-level-declaration 2)
@@ -1701,4 +1770,5 @@ This function is called at the very end of Spacemacs initialization."
  '(highlight-parentheses-highlight ((nil (:weight ultra-bold))) t)
  '(org-transclusion-fringe ((t (:foreground "magenta"))))
  '(org-transclusion-source-fringe ((t (:foreground "gold")))))
+
 ) 
