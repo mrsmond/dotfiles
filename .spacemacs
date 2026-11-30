@@ -32,9 +32,7 @@ This function should only modify configuration layer settings."
 
    ;; List of configuration layers to load.
    dotspacemacs-configuration-layers
-   '(yaml
-     csv
-     octave
+   '(
      ;; ----------------------------------------------------------------
      ;; Example of useful layers you may want to use right away.
      ;; Uncomment some layer names and press `SPC f e R' (Vim style) or
@@ -51,15 +49,17 @@ This function should only modify configuration layer settings."
           ;; See https://github.com/Somelauw/evil-org-mode/blob/master/doc/keythemes.org
           ;; This will add todo keybindings, so I can use t on a TODO heading
           org-want-todo-bindings t
-          ;; spacemacs requires this to load the org-roam layer so use-package
-          ;; org-roam below works
-          org-enable-roam-support t
           org-enable-transclusion-support t
           )
      spell-checking
      version-control
      ;; bookmarks
      bm
+     yaml
+     csv
+     octave
+     (llm-client :variables
+                 llm-client-enable-gptel t)
      )
 
    ;; List of additional packages that will be installed without being wrapped
@@ -76,18 +76,20 @@ This function should only modify configuration layer settings."
                                       org-super-agenda
                                       rainbow-mode
                                       wgrep-helm
-                                      org-roam
                                       org-noter
                                       math-preview
                                       org-ql
                                       org-transclusion
-                                      ;; Latest vulpea is v2 and is a re-write
-                                      ;; that isn't compatible with how I used
-                                      ;; v1, so this is the last v1 version I
-                                      ;; downloaded manually
-                                      '(vulpea :location "~/.emacs.d/localelpa/vulpea-0.4.0/")
                                       org-modern
                                       elsqlite
+                                      vulpea
+                                      vulpea-journal
+                                      (vulpea-capf :location (recipe
+                                                              :fetcher github
+                                                              :repo "neonmei/vulpea-capf"))
+                                      (gptel-oauth :location (recipe
+                                                              :fetcher github
+                                                              :repo "colobas/gptel-oauth"))
                                       )
 
    ;; A list of packages that cannot be updated.
@@ -113,37 +115,6 @@ It should only modify the values of Spacemacs settings."
   ;; This setq-default sexp is an exhaustive list of all the supported
   ;; spacemacs settings.
   (setq-default
-   ;; If non-nil then enable support for the portable dumper. You'll need to
-   ;; compile Emacs 27 from source following the instructions in file
-   ;; EXPERIMENTAL.org at to root of the git repository.
-   ;;
-   ;; WARNING: pdumper does not work with Native Compilation, so it's disabled
-   ;; regardless of the following setting when native compilation is in effect.
-   ;;
-   ;; (default nil)
-   dotspacemacs-enable-emacs-pdumper nil
-
-   ;; Name of executable file pointing to emacs 27+. This executable must be
-   ;; in your PATH.
-   ;; (default "emacs")
-   dotspacemacs-emacs-pdumper-executable-file "emacs"
-
-   ;; Name of the Spacemacs dump file. This is the file will be created by the
-   ;; portable dumper in the cache directory under dumps sub-directory.
-   ;; To load it when starting Emacs add the parameter `--dump-file'
-   ;; when invoking Emacs 27.1 executable on the command line, for instance:
-   ;;   ./emacs --dump-file=$HOME/.emacs.d/.cache/dumps/spacemacs-27.1.pdmp
-   ;; (default (format "spacemacs-%s.pdmp" emacs-version))
-   dotspacemacs-emacs-dumper-dump-file (format "spacemacs-%s.pdmp" emacs-version)
-
-   ;; If non-nil ELPA repositories are contacted via HTTPS whenever it's
-   ;; possible. Set it to nil if you have no way to use HTTPS in your
-   ;; environment, otherwise it is strongly recommended to let it set to t.
-   ;; This variable has no effect if Emacs is launched with the parameter
-   ;; `--insecure' which forces the value of this variable to nil.
-   ;; (default t)
-   dotspacemacs-elpa-https t
-
    ;; Maximum allowed time in seconds to contact an ELPA repository.
    ;; (default 5)
    dotspacemacs-elpa-timeout 5
@@ -230,11 +201,11 @@ It should only modify the values of Spacemacs settings."
    ;; Show numbers before the startup list lines. (default t)
    dotspacemacs-show-startup-list-numbers t
 
-   ;; The minimum delay in seconds between number key presses. (default 0.4)
+   ;; The maximum delay in seconds between number key presses. (default 0.4)
    dotspacemacs-startup-buffer-multi-digit-delay 0.4
 
    ;; If non-nil, show file icons for entries and headings on Spacemacs home buffer.
-   ;; This has no effect in terminal or if "all-the-icons" package or the font
+   ;; This has no effect in terminal or if "nerd-icons" package or the font
    ;; is not installed. (default nil)
    dotspacemacs-startup-buffer-show-icons nil
 
@@ -260,7 +231,10 @@ It should only modify the values of Spacemacs settings."
 
    ;; List of themes, the first of the list is loaded when spacemacs starts.
    ;; Press `SPC T n' to cycle to the next theme in the list (works great
-   ;; with 2 themes variants, one dark and one light)
+   ;; with 2 themes variants, one dark and one light). A theme from external
+   ;; package can be defined with `:package', or a theme can be defined with
+   ;; `:location' to download the theme package, refer the themes section in
+   ;; DOCUMENTATION.org for the full theme specifications.
    dotspacemacs-themes '(zenburn
                          spacemacs-dark
                          )
@@ -279,8 +253,8 @@ It should only modify the values of Spacemacs settings."
    dotspacemacs-colorize-cursor-according-to-state t
 
    ;; Default font or prioritized list of fonts. This setting has no effect when
-   ;; running Emacs in terminal. The font set here will be used for default and
-   ;; fixed-pitch faces. The `:size' can be specified as
+   ;; running Emacs in terminal. The font set here will be used for `default' and
+   ;; `fixed-pitch' faces. The `:size' can be specified as
    ;; a non-negative integer (pixel size), or a floating-point (point size).
    ;; Point size is recommended, because it's device independent. (default 10.0)
    dotspacemacs-default-font '("Hack"
@@ -288,6 +262,9 @@ It should only modify the values of Spacemacs settings."
                                :weight normal
                                :width normal
                                :powerline-scale 1.1)
+
+   ;; Default icons font, it can be `all-the-icons' or `nerd-icons'.
+   dotspacemacs-default-icons-font 'all-the-icons
 
    ;; The leader key (default "SPC")
    dotspacemacs-leader-key "SPC"
@@ -308,10 +285,10 @@ It should only modify the values of Spacemacs settings."
    dotspacemacs-major-mode-leader-key ","
 
    ;; Major mode leader key accessible in `emacs state' and `insert state'.
-   ;; (default "C-M-m" for terminal mode, "<M-return>" for GUI mode).
+   ;; (default "C-M-m" for terminal mode, "M-<return>" for GUI mode).
    ;; Thus M-RET should work as leader key in both GUI and terminal modes.
    ;; C-M-m also should work in terminal mode, but not in GUI mode.
-   dotspacemacs-major-mode-emacs-leader-key (if window-system "<M-return>" "C-M-m")
+   dotspacemacs-major-mode-emacs-leader-key (if window-system "M-<return>" "C-M-m")
 
    ;; These variables control whether separate commands are bound in the GUI to
    ;; the key pairs `C-i', `TAB' and `C-m', `RET'.
@@ -375,6 +352,33 @@ It should only modify the values of Spacemacs settings."
    ;; displays the buffer in a same-purpose window even if the buffer can be
    ;; displayed in the current window. (default nil)
    dotspacemacs-switch-to-buffer-prefers-purpose nil
+
+   ;; Make consecutive tab key presses after commands such as
+   ;; `spacemacs/alternate-buffer' (SPC TAB) cycle through previous
+   ;; buffers/windows/etc. Please see the option's docstring for more information.
+   ;; Set the option to t in order to enable cycling for all current and
+   ;; future cycling commands. Alternatively, choose a subset of the currently
+   ;; supported commands: '(alternate-buffer alternate-window). (default nil)
+   dotspacemacs-enable-cycling nil
+
+   ;; Whether side windows (such as those created by treemacs or neotree)
+   ;; are kept or minimized by `spacemacs/toggle-maximize-window' (SPC w m).
+   ;; (default t)
+   dotspacemacs-maximize-window-keep-side-windows t
+
+   ;; If nil, no load-hints enabled. If t, enable the `load-hints' which will
+   ;; put the most likely path on the top of `load-path' to reduce walking
+   ;; through the whole `load-path'. It's an experimental feature to speedup
+   ;; Spacemacs on Windows. Refer the FAQ.org "load-hints" session for details.
+   dotspacemacs-enable-load-hints nil
+
+   ;; If non-nil, enable the `package-quickstart' feature to avoid activating
+   ;; all package autoloads one by one.
+   ;; Requires building and maintaining a quickstart autoload file for all
+   ;; installed packages.
+   ;; Refer to the FAQ.org "package-quickstart" section for details.
+   ;; (default nil)
+   dotspacemacs-enable-package-quickstart nil
 
    ;; If non-nil a progress bar is displayed when spacemacs is loading. This
    ;; may increase the boot time on some systems and emacs builds, set it to
@@ -469,7 +473,9 @@ It should only modify the values of Spacemacs settings."
 
    ;; If non-nil pressing the closing parenthesis `)' key in insert mode passes
    ;; over any automatically added closing parenthesis, bracket, quote, etc...
-   ;; This can be temporary disabled by pressing `C-q' before `)'. (default nil)
+   ;; This can be temporary disabled by pressing `C-q' before `)'.
+   ;; Only effective when `dotspacemacs-activate-smartparens-mode' is non-nil.
+   ;; Redundant when `smartparens-strict-mode' is enabled. (default nil)
    dotspacemacs-smart-closing-parenthesis nil
 
    ;; Select a scope to highlight delimiters. Possible values are `any',
@@ -493,9 +499,15 @@ It should only modify the values of Spacemacs settings."
    dotspacemacs-persistent-server nil
 
    ;; List of search tool executable names. Spacemacs uses the first installed
-   ;; tool of the list. Supported tools are `rg', `ag', `pt', `ack' and `grep'.
-   ;; (default '("rg" "ag" "pt" "ack" "grep"))
-   dotspacemacs-search-tools '("rg" "ag" "pt" "ack" "grep")
+   ;; tool of the list. Supported tools are `rg', `ag', `ack' and `grep'.
+   ;; (default '("rg" "ag" "ack" "grep"))
+   dotspacemacs-search-tools '("rg" "ag" "ack" "grep")
+
+   ;; The backend used for undo/redo functionality. Possible values are
+   ;; `undo-redo', `undo-fu' and `undo-tree' see also `evil-undo-system'.
+   ;; Note that saved undo history does not get transferred when changing
+   ;; your undo system from or to undo-tree. (default `undo-redo')
+   dotspacemacs-undo-system 'undo-redo
 
    ;; Format specification for setting the frame title.
    ;; %a - the `abbreviated-file-name', or `buffer-name'
@@ -532,6 +544,9 @@ It should only modify the values of Spacemacs settings."
    ;; to aggressively delete empty line and long sequences of whitespace,
    ;; `trailing' to delete only the whitespace at end of lines, `changed' to
    ;; delete only whitespace for changed lines or `nil' to disable cleanup.
+   ;; The variable `global-spacemacs-whitespace-cleanup-modes' controls
+   ;; which major modes have whitespace cleanup enabled or disabled
+   ;; by default.
    ;; (default nil)
    dotspacemacs-whitespace-cleanup nil
 
@@ -575,7 +590,7 @@ default it calls `spacemacs/load-spacemacs-env' which loads the environment
 variables declared in `~/.spacemacs.env' or `~/.spacemacs.d/.spacemacs.env'.
 See the header of this file for more information."
   (spacemacs/load-spacemacs-env)
-)
+  )
 
 (defun dotspacemacs/user-init ()
   "Initialization for user code:
@@ -623,17 +638,8 @@ If you are unsure, try setting them in `dotspacemacs/user-config' first."
                       (with-current-buffer (process-buffer future)
                         (setq async--cb callback)))))
                 '((name . --queue-dispatch)))
-    ) 
-)
-
-
-(defun dotspacemacs/user-load ()
-  "Library to load while dumping.
-This function is called only while dumping Spacemacs configuration. You can
-`require' or `load' the libraries of your choice that will be included in the
-dump."
-)
-
+    )
+  )
 ;; Wrap all my org config into one function
 ;;
 ;; I pasted in the elements to custom-set-variables from my previous .spacemacs
@@ -650,11 +656,8 @@ dump."
   ;;;         (find-lisp-find-files "~/Dropbox/GTD/ActiveProjects" "\.org$"))
   ;;;   ))
   (setq org-directory (expand-file-name (f-join (getenv "USERPROFILE") "ownCloud/org")))
-  ;; used before use-package's custom property
+  ;; Even though I use vulpea, the notes are still under roam
   (setq org-roam-directory (f-join org-directory "roam"))
-  ;; put here because dgraham/org-roam-is-daily uses it and causes an error when
-  ;; finding a node before loading org-roam-dailies
-  (setq org-roam-dailies-directory (f-join org-roam-directory "journal"))
   ;; Put here to avoid org-roam from picking up template files as they have ID properties
   (setq dgraham/org-template-directory (f-join org-directory "templates"))
   (setq org-default-notes-file (f-join org-directory "inbox.org"))
@@ -687,7 +690,7 @@ dump."
           ;; Question workflow
           (sequence "OPEN(!)" "|" "ANSWERED(!)")
           )
-        ) 
+        )
 
   (setq org-agenda-skip-scheduled-if-done t
         org-agenda-skip-deadline-if-done t)
@@ -730,32 +733,29 @@ dump."
            ;; inbox gets used as a bucket so don't put it under Tasks like work.org
            (file ,(concat org-directory "/inbox.org"))
            "* TODO %?\n:LOGBOOK:\n- State \"TODO\"       from            %U\n:END:\nCreated from %a.")
-          ("w" "Todo [work]" entry
-           (file+headline ,(concat org-directory "/ast/work.org") "One-Off Tasks")
-           "* TODO %?\n:LOGBOOK:\n- State \"TODO\"       from            %U\n:END:\nCreated from %a.")
+
           ("a" "Acronym" entry
            (file+headline ,(concat org-roam-directory "/ast/20220317161021-glossary.org") "Acronyms")
            "* %^{Acronym}\n:PROPERTIES:\n:ID: %(org-id-new)\n:DESCRIPTION: %^{Description}\n:END:\n%?")
-          ;; Reviews are here, not in org-roam capture
-          ;; templates because I can't get :time-prompt to
-          ;; work
 
+          ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+          ("r" "Reviews")
+          ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
           ;; Reviews are under a different category for two reasons:
           ;;   1. Although they are work based now, they should be for everything
           ;;   2. Leads to a nicer grouping of weekly, monthly, and yearly
-          ("r" "Reviews")
           ("rw" "Weekly review" plain
-           ; target
+                                        ; target
            ;; Make sure you manually create the folder with the year
            (file dgraham/org-capture-target-for-weekly-review)
 
-           ; template
+                                        ; template
            (file ,(concat dgraham/org-template-directory "/reviews/weekly_review.org"))
-          )
+           )
           ;;("rm" "Monthly review" plain
-           ;; target
-           ;; template
-           ;;(file ,(concat dgraham/org-template-directory "/reviews/monthly_review.org"))
+          ;; target
+          ;; template
+          ;;(file ,(concat dgraham/org-template-directory "/reviews/monthly_review.org"))
                                         ; )
           ;;("ry" "Yearly review" plain
           ;;(file ,(concat dgraham/org-template-directory "/reviews/yearly_review.org"))
@@ -805,11 +805,11 @@ dump."
   (set-fontset-font t '(#x2600 . #x27bf) "Symbola")
 
   (add-hook 'org-mode-hook (lambda ()
-			   "Beautify Org Checkbox Symbol"
-			   (push '("[ ]" . "☐") prettify-symbols-alist)
-			   (push '("[X]" . "☑" ) prettify-symbols-alist)
-			   (push '("[-]" . "❍" ) prettify-symbols-alist)
-			   (prettify-symbols-mode)))
+                             "Beautify Org Checkbox Symbol"
+                             (push '("[ ]" . "☐") prettify-symbols-alist)
+                             (push '("[X]" . "☑" ) prettify-symbols-alist)
+                             (push '("[-]" . "❍" ) prettify-symbols-alist)
+                             (prettify-symbols-mode)))
 
   (add-hook 'org-mode-hook 'turn-on-auto-fill)
 
@@ -817,13 +817,13 @@ dump."
   ;; This assumes the zenburn theme.
   ;; org-checkbox face not loaded until org-faces is loaded
   (with-eval-after-load 'org-faces
-      (set-face-attribute 'org-checkbox
-                      nil
-                      :background "#3F3F3F"
-                      :foreground "#CC9393"
-                      :box nil
-                      )
-      )
+    (set-face-attribute 'org-checkbox
+                        nil
+                        :background "#3F3F3F"
+                        :foreground "#CC9393"
+                        :box nil
+                        )
+    )
 
   ;; This requires the regex below to match the text to apply this face to
   (defface org-checkbox-done-text
@@ -852,12 +852,12 @@ dump."
   (setq zenburn-scale-org-headlines nil)
 
   (setq org-todo-keyword-faces
-      '(
-        ;; zenburn-red+2
-       ("STARTED" . (:foreground "#ECB3B3" :weight bold)) 
-       ;; zenburn-yellow
-       ("WAITING" . (:foreground "#F0DFAF" :weight bold)) 
-       ))
+        '(
+          ;; zenburn-red+2
+          ("STARTED" . (:foreground "#ECB3B3" :weight bold))
+          ;; zenburn-yellow
+          ("WAITING" . (:foreground "#F0DFAF" :weight bold))
+          ))
 
   ;; By default, org-store-link is SPC a o l and org-insert-link is , i l. Make
   ;; these both available under the major mode leader key (,)
@@ -927,13 +927,13 @@ dump."
                              (:file-path "/home/dgraham/owncloud/org/[^/]*\.org$")
                              )
                             (:name " Next "
-                                   :and ( 
+                                   :and (
                                          :todo "NEXT"
                                          :not (:tag "someday")
                                          )
                                    )
                             (:name " Started "
-                                   :and ( 
+                                   :and (
                                          :todo "STARTED"
                                          :not (:tag "someday")
                                          )
@@ -954,8 +954,8 @@ dump."
                             ;; put into a separate category
                             (:discard (:anything t))
                             )))
-                    ) ;; alltodo 
-           ))) ;; org-agenda-custom-commands value
+                     ) ;; alltodo
+            ))) ;; org-agenda-custom-commands value
         )  ;; setq
 
   ;; Hide tags from the agenda view that match these tags
@@ -979,11 +979,11 @@ dump."
 
   ;; Add an ID to every TODO, I don't exclude it from org-roam because I want
   ;; the two-way linking
-  (advice-add 'org-insert-todo-heading :after #'org-id-get-create) 
+  (advice-add 'org-insert-todo-heading :after #'org-id-get-create)
 
-  ;; Not sure what the advice way of doing this is 
+  ;; Not sure what the advice way of doing this is
   (add-hook 'org-capture-mode-hook
-            #'org-id-get-create)  
+            #'org-id-get-create)
 
   ;; In combination with org-id-complete-link defined later, this allows
   ;; completion of headings with IDs when inserting a link
@@ -998,351 +998,25 @@ dump."
                     (when (org-up-heading-safe) (org-get-heading 'notags 'notodo))
                   ;; new project in an org-roam node
                   (car (cdr (car (org-collect-keywords '("TITLE")))))
-                ))) 
-  ;; org-roam setup
-  ;; I've done it using use-package because calling org-roam-db-autosync-mode
-  ;; needs org-roam loaded first
-  (use-package org-roam
-    :ensure t
-    :init 
-    ;; In init, setq is needed
-    (setq org-roam-v2-ack t)
-    :bind
-    (
-     ("<f5>" . org-roam-dailies-goto-previous-note)
-     ("<f6>" . org-roam-dailies-goto-next-note)
-     )
-    :custom
-    ;; setq shouldn't be use as some of these variables might have custom setter
-    (org-roam-completion-everywhere t)
-    (org-roam-node-display-template 
-     (concat "${title:*} ${description:*}"
-             (propertize "${tags:10}" 'face 'org-tag)))
-    (org-roam-capture-templates
-     ;; Note this uses backtick instead of apostrophe because the file argument
-     ;; used for org templates takes a string and I want to call the function
-     ;; concat
-     `(
-       ;; All the following nodes will go in the ast directory, relative to org-roam-directory
-       ("w" "Work")
-       ;; Copied from the default value, added category to make it look nicer in
-       ;; the agenda view
-       ("wn" "Work note" plain
-        ;; When the file name is not absolute, Org assumes it is relative to org-directory
-        (file ,(concat dgraham/org-template-directory "/ast/note.org"))
-        :if-new (file "ast/%<%Y%m%d%H%M%S>-${slug}.org")
-        )
-       ;;TODO: This adds an extra property drawer with ID so requires manual edit
-       ("wi" "Work interview" plain
-        ;; When the file name is not absolute, Org assumes it is relative to org-directory
-        (file ,(concat dgraham/org-template-directory "/ast/interview.org"))
-        ;; Just type the person's name and "Interview of" will be added in the right place
-        :if-new (file "ast/%<%Y%m%d%H%M%S>-interview_of_${slug}.org")
-        )
-       ;; TODO: Add prompt for company and person, then compute ROAM_ALIASES as first name and first letter of last name
-       ("wp" "Work person" plain
-        "%?"
-        :target (file+head "ast/%<%Y%m%d%H%M%S>-${slug}.org" "#+title: ${title}\n#+category: person\n#+FILETAGS: person\n\n* Questions\n")
-        :unnarrowed t
-        )
-       ("wm" "Work meeting" plain
-        "%?"
-        :target (file+head "ast/%<%Y%m%d%H%M%S>-${slug}.org" "#+title: ${title}\n#+category: meeting\n#+FILETAGS: meeting\nA place to easily see all occurrences of this meeting as backlinks in the org roam buffer.") 
-        :unnarrowed t
-        )
-       ("wj" "Work project" plain
-        ;; When the file name is not absolute, Org assumes it is relative to org-directory
-        (file ,(concat dgraham/org-template-directory "/ast/project.org"))
-        ;; The title will have Project added to the end so don't type it
-        :if-new (file "ast/%<%Y%m%d%H%M%S>-${slug}_project.org")
-        )
-       ("wa" "Work Area of Responsibility" plain
-        ;; When the file name is not absolute, Org assumes it is relative to org-directory
-        (file ,(concat dgraham/org-template-directory "/ast/aor.org"))
-        ;; The title will have AoR added to the end so don't type it
-        :if-new (file "ast/%<%Y%m%d%H%M%S>-${slug}_aor.org")
-        )
-       ;; All the following nodes will go in the personal directory, relative to org-roam-directory 
-       ("p" "Personal")
-       ("pn" "Personal note" plain
-        "%?"
-        :target (file+head "personal/%<%Y%m%d%H%M%S>-${slug}.org" "#+title: ${title}\n#+category: personal\n")
-        :unnarrowed t
-        )
-       ("pj" "Personal project" plain
-        ;; When the file name is not absolute, Org assumes it is relative to org-directory
-        (file ,(concat dgraham/org-template-directory "/personal/project.org"))
-        ;; The title will have Project added to the end so don't type it
-        :if-new (file "personal/%<%Y%m%d%H%M%S>-${slug}_project.org")
-        )
-       ;; Reviews are not here because this roam template variable doesn't
-       ;; support using a function to defined the name of the node, which is
-       ;; needed to set the date at which the review is for as that might not be
-       ;; the current date
-       )
-     )
-    (org-roam-dailies-capture-templates
-     '(
-       ("d" "default" entry
-        "* %<%H:%M> - %?"
-        :if-new (file+head "%<%Y-%m-%d>.org" "#+title: %<%Y-%m-%d>\n#+category: journal\n"))
-        )
-     )
-    ;; :config keyword can be use to execute code after a package is loaded
-    :config
-    (org-roam-db-autosync-mode)
-    ;; This needs to go into the config section because the ARGLIST uses a
-    ;; default value of org-roam-node, which is only available after org-roam is
-    ;; setup
-    (cl-defmethod org-roam-node-description ((node org-roam-node))
-      "Return the DESCRIPTION property for a node if it exists,
-   otherwise nil"
-      (cdr (assoc "DESCRIPTION" (org-roam-node-properties node)))
-      )
-
-    ;;TODO: I need to use the org-roam daily functionality before org-roam-dailies-directory is defined
-    (cl-defmethod dgraham/org-roam-is-daily (node)
-      "Return t if the node is a daily node, nil otherwise"
-      (let* (
-             (file-path (org-roam-node-file node))
-             (full-dirname (f-full (f-dirname file-path)))
-             (daily-dirname (f-full (f-join org-roam-directory org-roam-dailies-directory)))
-             )
-        (string= full-dirname daily-dirname)
-        )
-      )
-
-    (cl-defmethod dgraham/org-roam-node-is-visible (node)
-      "Return t if the node is of a type that I want to find or insert, nil otherwise"
-      (and (not (dgraham/org-roam-is-daily node))
-           (not (org-roam-node-todo node)))
-      )
-
-    (defun dgraham/org-roam-node-find ()
-      "Find a org-roam node, but exclude dailies as you can do that
-from org-roam-dailies-goto-date and exclude TODO nodes"
-      (interactive)
-      (org-roam-node-find nil nil
-                          (lambda (node) (dgraham/org-roam-node-is-visible node))
-                          )
-      )
-
-    (defun dgraham/org-roam-node-insert ()
-      "Insert a org-roam node, but exclude dailies as that is not a
-common thing to insert and exclude TODOs."
-      (interactive)
-      (org-roam-node-insert
-       (lambda (node) (dgraham/org-roam-node-is-visible node))
-       )
-      )
-
-    ;; Insert a link to a new node without opening it
-    ;; Modified from https://systemcrafters.net/build-a-second-brain-in-emacs/5-org-roam-hacks/
-    ;; Didn't need the ability to forward args on
-    (defun dgraham/org-roam-node-insert-immediate ()
-      (interactive)
-      (let (
-            (org-roam-capture-templates (list (append (car org-roam-capture-templates)
-                                                      '(:immediate-finish t))))
-            )
-        (dgraham/org-roam-node-insert)
-        )
-      )
-    )  ;; use-package org-roam
-
-  (use-package vulpea
-    :ensure t
-    ;; use-package on emacs < v30 doesn't have the :vc keyword, plus
-    ;; package-vc-install-from-checkout doesn't work on Windows because it can't
-    ;; make a symlink
-    ;; 
-    ;; Latest vulpea is v2 and is a re-write that isn't compatible with how I
-    ;; used v1, so this is the last v1 version I downloaded manually
-    :load-path  "~/.emacs.d/localelpa/vulpea-0.4.0/"
-    ;; hook into org-roam-db-autosync-mode you wish to enable
-    ;; persistence of meta values (see respective section in README to
-    ;; find out what meta means)
-    :hook (
-           (org-roam-db-autosync-mode . vulpea-db-autosync-enable)
-           ;; Add a special tag to a org-roam node if it contains a TODO so that
-           ;; it the TODO is visible in org-agenda
-           (find-file                 . vulpea-project-update-tag)
-           (before-save               . vulpea-project-update-tag)
-           )
-
-    :config
-    ;; From https://d12frosted.io/posts/2021-01-16-task-management-with-roam-vol5.html
-    ;; As it's not in the vulpea package
-    (defun vulpea-project-p ()
-      "Return non-nil if current buffer has any todo entry.
-
-TODO entries marked as done are ignored, meaning the this
-function returns nil if current buffer contains only completed
-tasks."
-      (org-element-map
-          (org-element-parse-buffer 'headline)
-          'headline
-        (lambda (h)
-          (eq (org-element-property :todo-type h)
-              'todo))
-        nil 'first-match))                     
-
-    (defun vulpea-project-update-tag ()
-      "Update tag in the current buffer."
-      (when (and (not (active-minibuffer-window))
-                 (vulpea-buffer-p))
-        (save-excursion
-          (goto-char (point-min))
-          (let* ((tags (vulpea-buffer-tags-get))
-                 (original-tags tags))
-            (if (vulpea-project-p)
-                (setq tags (cons "has_todo" tags))
-              (setq tags (remove "has_todo" tags)))
-
-            ;; cleanup duplicates
-            (setq tags (seq-uniq tags))
-
-            ;; update tags if changed
-            (when (or (seq-difference tags original-tags)
-                      (seq-difference original-tags tags))
-              (apply #'vulpea-buffer-tags-set tags))))))
-
-    (defun vulpea-buffer-p ()
-      "Return non-nil if the currently visited buffer is a note."
-      (and buffer-file-name
-           (string-prefix-p
-            (expand-file-name (file-name-as-directory org-roam-directory))
-            (file-name-directory buffer-file-name))))
-
-    (defun vulpea-project-files ()
-      "Return a list of note files containing 'has_todo' tag." ;
-      (seq-uniq
-       (seq-map
-        #'car
-        (org-roam-db-query
-         [:select [nodes:file]
-                  :from tags
-                  :left-join nodes
-                  :on (= tags:node-id nodes:id)
-                  :where (like tag (quote "%\"has_todo\"%"))]))))
-
-    ;; From a comment in the page above. Used to append rather than overwrite the
-    ;; org-agenda-files variable
-    (defun inject-vulpea-project-files (org-agenda-files--output)
-      (append org-agenda-files--output (vulpea-project-files)))
-
-    (advice-add 'org-agenda-files :filter-return #'inject-vulpea-project-files)
-    ) ;; use-package vulpea
+                  )))
 
   (org-add-link-type "outlook" 'org-outlook-open)
 
-  ;; Change and add missing dailies shortcuts
-  (spacemacs/declare-prefix-for-mode 'org-mode "mrdc" "capture")
-  (spacemacs/set-leader-keys-for-major-mode 'org-mode "rdcy" 'org-roam-dailies-capture-yesterday)
-  (spacemacs/set-leader-keys-for-major-mode 'org-mode "rdcc" 'org-roam-dailies-capture-today) ;; same key as header
-  (spacemacs/set-leader-keys-for-major-mode 'org-mode "rdct" 'org-roam-dailies-capture-tomorrow)
-  (spacemacs/set-leader-keys-for-major-mode 'org-mode "rdcd" 'org-roam-dailies-capture-date)
-
-  (spacemacs/declare-prefix-for-mode 'org-mode "mrdg" "goto")
-  (spacemacs/set-leader-keys-for-major-mode 'org-mode "rdgy" 'org-roam-dailies-goto-yesterday)
-  (spacemacs/set-leader-keys-for-major-mode 'org-mode "rdgg" 'org-roam-dailies-goto-today) ;; same key as header
-  (spacemacs/set-leader-keys-for-major-mode 'org-mode "rdgt" 'org-roam-dailies-goto-tomorrow)
-  (spacemacs/set-leader-keys-for-major-mode 'org-mode "rdgd" 'org-roam-dailies-goto-date)
-  (spacemacs/set-leader-keys-for-major-mode 'org-mode "rdgb" 'org-roam-dailies-goto-previous-note)
-  (spacemacs/set-leader-keys-for-major-mode 'org-mode "rdgf" 'org-roam-dailies-goto-next-note)
-
-  ;; Use my own find node function that filters out dailies
-  (spacemacs/set-leader-keys-for-major-mode 'org-mode "rf" 'dgraham/org-roam-node-find)
-  ;; My filter function is slow, so have the option of using the unfiltered function
-  (spacemacs/set-leader-keys-for-major-mode 'org-mode "rF" 'org-roam-node-find)
-
-  ;; Swap insert bindings as most of the time I won't want to go to a new node
-  ;; when inserting a link
-  (spacemacs/set-leader-keys-for-major-mode 'org-mode "ri" 'dgraham/org-roam-node-insert-immediate)
-  (spacemacs/set-leader-keys-for-major-mode 'org-mode "rI" 'dgraham/org-roam-node-insert)
-
-  ;; org-roam-dailies-goto-previous-note
-  ;; org-roam-dailies-goto-next-note
-  (spacemacs|define-transient-state org-roam-dailies
-    :title "Org-roam Dailes transient state"
-    :doc
-    "
-[_p_] previous note  [_n_] next note
-"
-    :bindings
-    ("p" org-roam-dailies-goto-previous-note)
-    ("n" org-roam-dailies-goto-next-note)
-    )
-  
-  (spacemacs/set-leader-keys-for-major-mode 'org-mode "r." 'spacemacs/org-roam-dailies-transient-state/body)
-
   (spacemacs/set-leader-keys-for-major-mode 'org-mode "/" 'dgraham/yank-link)
-  (spacemacs/set-leader-keys-for-major-mode 'org-mode "@" 'dgraham/yank-link-href) 
+  (spacemacs/set-leader-keys-for-major-mode 'org-mode "@" 'dgraham/yank-link-href)
 
   (org-babel-do-load-languages
    'org-babel-load-languages (quote ((emacs-lisp . t)
                                      (sqlite . t)
-                                     (python . t)))) 
+                                     (python . t))))
 
   ;; If on Windows
   ;; Commented out as I didn't get babel SQL to work with in-built sqlite
-  ;;(setq org-babel-sqlite3-command emacsql-sqlite-executable) 
-  ;;(setq shell-command-switch "/c") 
+  ;;(setq org-babel-sqlite3-command emacsql-sqlite-executable)
+  ;;(setq shell-command-switch "/c")
 
-  ;;TODO:Change this to be a layer after I move to dofiles repo
-  ;;(load "~/.emacs.d/private/local/my-org-writing-mode/my-org-writing-mode.el")
   ) ;; dgraham/org-config
 
-;; (defun dgraham/org-ql-views ()
-;;   (let* (
-;;          ;; Start date is today if today is Monday or the previous Monday
-;;          (start-date (if (= 1 (nth 6 (decode-time))) (current-time) (org-read-date nil 'totime "-Mon")))
-;;          (all-dates )
-;;          (this-week-file-names )
-;;          (files (->> (f--files 'org-roam-dailies-directory (equal (f-ext it) "org"))))
-;;          )
-;;     (org-ql-search files
-;;       '(and (todo)
-;;             (tags "PROJECT"))
-;;       :super-groups '((:auto-category t)))
-;;     )
-;;   )
-
-(defun dgraham/load-pss-mode ()
- "Defines my own mode for the Portable Test and Stimulus
-Standard (PSS) DSL."
- (require 'generic-x)
- ;;(require 'regexp-opt)
-
- (define-generic-mode 'pss-mode
-   ;; comments start with // TODO: How to do multi-line comments?
-   '("//")
-   ;; keywords - this is a simple way to associate these strings with the
-   ;; font-lock-keyword-face
-   '("package" "import" "export" "component" "action" "activity" "extend"
-     "static" "const" "abstract"
-     "struct" "typeof"
-     "constraint" "rand" "with"
-     "parallel" "sequence" "schedule"
-     "lock" "share" "buffer" "stream" "state" "resource"
-     "bind" "pool"
-     "super" "exec" "pure" "function" "void" "type"
-     "do" "if" "else" "foreach" "while"
-     )
-   ;; Here's how you can associate other faces
-   ;; NOTE: We use the backtick to make sure that the result of regexp-opt is used i.e. a string
-   `(
-     (,(regexp-opt '("bit" "int" "bool" "enum" "string" "chandle") 'words) . 'font-lock-type-face)
-     (,(regexp-opt '("input" "output" "inout" "ref") 'words) . 'font-lock-type-face)
-     ("\<pss_top\>" . 'font-lock-builtin-face)
-     )
-   ;; Which file extensions to autoload this mode on
-   '(".pss\\'")
-   ;; FUNCTION-LIST
-   nil
-   "Major mode for the Portable Test and Stimulus Standard (PSS) DSL"
-   )
-  )
 
 (defun dotspacemacs/user-config ()
   "Configuration for user code:
@@ -1370,10 +1044,6 @@ before packages are loaded."
   ;; .dir-locals.el in the directory hierarchy
   (put 'projectile-tags-command 'safe-local-variable (lambda (xx) t))
 
-  ;; my-irun-log-hook defined below
-  ;;TODO: This slows down opening a file horribly
-  ;;(add-hook 'find-file-hook 'my-irun-log-hook)
-
   ;; Turn on colouring of parentheses and other brackets just for programming modes
   (add-hook 'prog-mode-hook 'rainbow-delimiters-mode)
 
@@ -1389,22 +1059,10 @@ before packages are loaded."
   (global-set-key (kbd "C-c e") 'eval-and-replace)
   (global-set-key (kbd "M-Q") 'unfill-paragraph)
   (global-set-key (kbd "C-M-Q") 'unfill-region)
-  
 
   ;; For the cases where subword-mode isn't enabled or like in verilog-mode
   ;; underscore has been made a word char, allow jumping to a subword
   (spacemacs/set-leader-keys "jW" 'evil-avy-goto-subword-1)
-
-  ;; I use rg instead of ag now, but I don't think this is required as it's for
-  ;; the helm-ag package
-  ;;(setq helm-ag-base-command "rg --no-heading --line-number --color never")
-  ;;(setq helm-ag-base-command "rg --line-number --no-heading --smart-case --color=always --hidden --follow %s %s %s")
-  ;; This is what helm uses from the AG command when finding files
-  ;;(setq helm-grep-ag-command "rg --line-number --no-heading --smart-case --color=always --hidden --follow %s %s %s")
-  ;;(setq helm-ag-success-exit-status '(0 2))
-  ;;(setq helm-ag-base-command "pt -e --nocolor --nogroup")
-
-  (dgraham/load-pss-mode)
 
   ;; When using WSL, open URLs in Windows browser
   (when (and (eq 'system-type 'gnu/linux)
@@ -1417,7 +1075,7 @@ before packages are loaded."
               browse-url-browser-function 'browse-url-generic))))
 
   ;; This requires dotspacemacs-auto-resume-layouts to be true
-  (when (string= (system-name) "DESKTOP-U4G2SJR")
+  (when (string= (system-name) "LT3BMVGK3")
     (add-hook 'persp-mode-hook
               (lambda ()
                 (persp-switch "actions")))
@@ -1437,7 +1095,7 @@ before packages are loaded."
 
   (setq calendar-intermonth-header
         (propertize "Wk" 'font-lock-face 'font-lock-preprocessor-face))
-  
+
   ;; This will automatically change font size depending on which monitor emacs
   ;; is on
   ;; This interrupts me when I'm in a elisp debugging session
@@ -1469,7 +1127,48 @@ before packages are loaded."
     ;; Optional: Evil mode keybindings
     (elsqlite-evil-setup)
     )
-  )
+
+  (use-package vulpea
+    :init
+    ;; In init, setq is needed
+    (setq vulpea-db-sync-directories (list org-roam-directory))
+    ;; org-roam compatibility
+    (setq vulpea-db-exclude-property "ROAM_EXCLUDE")
+    (setq vulpea-buffer-alias-property "ROAM_ALIASES")
+    :config
+    (vulpea-db-autosync-mode +1)
+    )
+
+  (use-package vulpea-journal
+    :after (vulpea vulpea-ui)
+    :config
+    (vulpea-journal-setup)
+    :bind
+    (
+     ("<f5>" . vulpea-journal-previous)
+     ("<f6>" . vulpea-journal-next)
+     )
+    )
+
+  (require 'vulpea-capf)
+  (add-hook 'org-mode-hook #'vulpea-capf-mode)
+
+  (setq
+   gpt-model 'claude-opus-5-5
+   gpt-backend
+   (gptel-make-anthropic-oauth "Claude-OAuth"
+     :stream t
+     :models '(claude-haiku-5-5 claude-sonnet-5-5 claude-opus-5-5)))
+
+  (spacemacs/set-leader-keys-for-major-mode 'org-mode "rf" 'vulpea-find)
+  (spacemacs/set-leader-keys-for-major-mode 'org-mode "ri" 'vulpea-insert)
+  (spacemacs/set-leader-keys-for-major-mode 'org-mode "rb" 'vulpea-find-backlink)
+  (spacemacs/set-leader-keys-for-major-mode 'org-mode "rj" 'vulpea-journal)
+
+  (spacemacs/set-leader-keys-for-major-mode 'org-mode "rdg" 'vulpea-journal-today)
+  (spacemacs/set-leader-keys-for-major-mode 'org-mode "rdd" 'vulpea-journal-date)
+
+  ) ;; dotspacemacs/user-config
 
 ;; Make sure that clicking on the X button of the window doesn't close
 ;; emacs without a prompt
@@ -1479,27 +1178,6 @@ before packages are loaded."
         (numfrs  (length (frame-list))))
     (when (or (> numfrs 1) (y-or-n-p "Really exit Emacs? "))
       ad-do-it)))
-
-;; irun.log files can be large, so disable the undo history
-(defun my-irun-log-hook ()
-  ;; Need to use a regex as buffer-name can be prepended with extra
-  ;; path info when the buffer name is not unique
-  (when (string-match "^\\(i\\|x\\)run\\.log$" (buffer-name))
-    ;; This disables the undo log and means we can't overwrite it
-    (read-only-mode)
-    ;; Reset any scaling
-    (text-scale-increase 0)
-    ;; The make the text smaller
-    (text-scale-decrease 1)
-    )
-  )
-
-(defun dgraham/perl-eval (beg end)
-  "Run selected region as Perl code"
-  (interactive "r")
-  (shell-command-on-region beg end "perl")
-  feeds the region to perl on STDIN
-  )
 
 (defun dgraham/copy-file-name-to-clipboard ()
   "Copy the current buffer file name to the clipboard."
@@ -1526,18 +1204,18 @@ before packages are loaded."
 (defun dgraham/insert-meeting-headline ()
   (interactive)
   (helm :sources
-    ;; This is a macro to make building a source list for a file easier
-    ;; (helm-source-in-file underneath)
-    (helm-build-in-file-source
-      ;; Name of source 
-      "Meetings"
-      ;; The file where to get the strings, one per line
-      (expand-file-name (f-join org-directory "ast/meeting_headlines.txt"))
-      ;; What to do with the selected candidate(s)
-      :action (helm-make-actions "Insert" (lambda (candidate) (insert candidate)))
-      )
-    )
-  ) 
+        ;; This is a macro to make building a source list for a file easier
+        ;; (helm-source-in-file underneath)
+        (helm-build-in-file-source
+            ;; Name of source
+            "Meetings"
+            ;; The file where to get the strings, one per line
+            (expand-file-name (f-join org-directory "ast/meeting_headlines.txt"))
+          ;; What to do with the selected candidate(s)
+          :action (helm-make-actions "Insert" (lambda (candidate) (insert candidate)))
+          )
+        )
+  )
 
 ;; This is for yasnippet org-roam-daily-entry
 (defun dgraham/select-meeting-headline ()
@@ -1546,7 +1224,7 @@ before packages are loaded."
         ;; This is a macro to make building a source list for a file easier
         ;; (helm-source-in-file underneath)
         (helm-build-in-file-source
-            ;; Name of source 
+            ;; Name of source
             "Meetings"
             ;; The file where to get the strings, one per line
             (expand-file-name (f-join org-directory "ast/meeting_headlines.txt"))
@@ -1554,7 +1232,7 @@ before packages are loaded."
           :action (helm-make-actions "Select" (lambda (candidate) (concat "" candidate)))
           )
         )
-  ) 
+  )
 
 ;; This is used in yasnippet org-roam-daily-entry
 (defun dgraham/format-decoded-time (time)
@@ -1619,42 +1297,7 @@ before packages are loaded."
          (type (org-element-type context))
          )
     (when (eq type 'link)
-      (kill-new (org-element-property :raw-link context))))) 
-
-;; You can call the following function on all existing TODO items in a file
-;; with:
-
-;;   (org-map-entries '(dgraham/add-excluded-id) "/TODO" 'file)
-
-;; This will only match TODO headlines, not NEXT, STARTED, DONE, etc. I can't
-;; find how to easily say "any TODO item". The / in MATCH is a shortcut to match
-;; on TODO state, i.e. equivalent to "TODO=\"TODO\""
-;;
-
-;; You can use 'agenda for all files that are searched for building the agenda,
-;; which for me is all files with TODO items
-
-;; This calls the function on any TODO that doesn't have an ID already:
-
-;;  (org-map-entries '(dgraham/add-excluded-id) "ID=\"\"/TODO|NEXT|STARTED|WAITING|DONE|CANCELLED|DEFFERED" 'file)
-
-;; As this is advice-add'ed around a function that takes arguments, this has to
-;; take the same number of args, but since we don't use them we can specify the
-;; args like this to ignore them (the underscore tells the byte-compiler that
-;; the args are deliberately ignored)
-;;
-
-;; My current thinking is not to use this function as it excludes it from the
-;; database of two-way linking that org-roam maintains. It's useful to have
-;; backlinks to everything, but I don't want it to appear when I want to go to a
-;; note.
-(defun dgraham/add-excluded-id (&rest _args)
-  "Add an ID property to the TODO heading this is called on, but
-ensure it is excluded by org-roam"
-  (interactive)
-  (org-id-get-create)
-  (org-set-property "ROAM_EXCLUDE" "t")
-  )
+      (kill-new (org-element-property :raw-link context)))))
 
 ;; See https://emacs.stackexchange.com/questions/12391/insert-org-id-link-at-point-via-outline-path-completion
 ;;
@@ -1715,7 +1358,7 @@ date the user provides."
   (interactive)
   (ansi-color-apply-on-region (point-min) (point-max)))
 
-;; It is the opposite of fill-paragraph    
+;; It is the opposite of fill-paragraph
 ;; See https://emacs.stackexchange.com/a/2608
 (defun unfill-paragraph ()
   "Takes a multi-line paragraph and makes it into a single line of text."
@@ -1732,6 +1375,20 @@ date the user provides."
   (let ((fill-column (point-max)))
     (fill-region beg end)))
 
+
+(defun dgraham/vulpea-target-for-work-person ()
+  '(:file-name "ast/${timestamp}_${slug}.org")
+  )
+
+(defun dgraham/vulpea-template-for-work-person ()
+  '(
+    :tags ("person")
+    :head "#+category: person"
+    :properties (("CREATED" . "%<[%Y-%m-%d]>"))
+    :body "\n * Questions\n"
+    )
+  )
+
 ;; Do not write anything past this comment. This is where Emacs will
 ;; auto-generate custom variable definitions.
 (defun dotspacemacs/emacs-custom-settings ()
@@ -1739,36 +1396,34 @@ date the user provides."
 This is an auto-generated function, do not modify its content directly, use
 Emacs customize menu instead.
 This function is called at the very end of Spacemacs initialization."
-(custom-set-variables
- ;; custom-set-variables was added by Custom.
- ;; If you edit it by hand, you could mess it up, so be careful.
- ;; Your init file should contain only one such instance.
- ;; If there is more than one, they won't work right.
- '(evil-want-Y-yank-to-eol nil)
- '(helm-buffer-max-length nil)
- '(helm-descbinds-disable-which-key nil)
- '(ispell-dictionary "en_GB")
- '(org-format-latex-options
-   '(:foreground default :background default :scale 1.2 :html-foreground "Black" :html-background "Transparent" :html-scale 1.0 :matchers
-                 ("begin" "$1" "$" "$$" "\\(" "\\[")))
- '(org-transclusion-exclude-elements '(property-drawer keyword))
- '(org-transclusion-extensions
-   '(org-transclusion-src-lines org-transclusion-font-lock org-transclusion-indent-mode))
- '(package-selected-packages
-   '(elsqlite vulpea use-package org-roam yaml-mode csv-mode counsel-gtags counsel swiper ivy ggtags rg zenburn-theme yasnippet-snippets ws-butler writeroom-mode winum which-key wgrep-helm volatile-highlights vim-powerline vi-tilde-fringe uuidgen undo-tree treemacs-projectile treemacs-persp treemacs-magit treemacs-icons-dired treemacs-evil toc-org term-cursor symon symbol-overlay string-inflection string-edit-at-point spacemacs-whitespace-cleanup spacemacs-purpose-popwin spaceline space-doc smeargle restart-emacs request rainbow-mode rainbow-delimiters quickrun popwin pcre2el password-generator paradox overseer orgit org-transclusion org-superstar org-rich-yank org-ql org-projectile org-present org-pomodoro org-noter org-mime org-download org-contrib org-cliplink open-junk-file nameless multi-line math-preview macrostep lorem-ipsum link-hint inspector info+ indent-guide hybrid-mode hungry-delete htmlize holy-mode hl-todo highlight-parentheses highlight-numbers highlight-indentation hide-comnt helm-xref helm-themes helm-swoop helm-purpose helm-projectile helm-org-rifle helm-org helm-mode-manager helm-make helm-ls-git helm-git-grep helm-descbinds helm-company helm-comint helm-c-yasnippet helm-ag google-translate golden-ratio gnuplot gitignore-templates git-timemachine git-modes git-messenger git-link flyspell-correct-helm flycheck-package flycheck-elsa flx-ido fancy-battery eyebrowse expand-region evil-visualstar evil-visual-mark-mode evil-unimpaired evil-tutor evil-textobj-line evil-surround evil-snipe evil-org evil-numbers evil-nerd-commenter evil-mc evil-matchit evil-lisp-state evil-lion evil-indent-plus evil-iedit-state evil-goggles evil-exchange evil-evilified-state evil-escape evil-easymotion evil-collection evil-cleverparens evil-args evil-anzu eval-sexp-fu emr elisp-slime-nav elisp-demos elisp-def editorconfig dumb-jump drag-stuff dotenv-mode dired-quick-sort diminish diff-hl devdocs define-word column-enforce-mode clean-aindent-mode centered-cursor-mode browse-at-remote bm auto-yasnippet auto-highlight-symbol auto-dictionary auto-compile all-the-icons aggressive-indent ace-link ace-jump-helm-line))
- '(safe-local-variable-values '((org-confirm-babel-evaluate)))
- '(verilog-indent-level 2)
- '(verilog-indent-level-behavioral 2)
- '(verilog-indent-level-declaration 2)
- '(verilog-indent-level-module 2)
- '(writeroom-width 90))
-(custom-set-faces
- ;; custom-set-faces was added by Custom.
- ;; If you edit it by hand, you could mess it up, so be careful.
- ;; Your init file should contain only one such instance.
- ;; If there is more than one, they won't work right.
- '(highlight-parentheses-highlight ((nil (:weight ultra-bold))) t)
- '(org-transclusion-fringe ((t (:foreground "magenta"))))
- '(org-transclusion-source-fringe ((t (:foreground "gold")))))
+  (custom-set-variables
+   ;; custom-set-variables was added by Custom.
+   ;; If you edit it by hand, you could mess it up, so be careful.
+   ;; Your init file should contain only one such instance.
+   ;; If there is more than one, they won't work right.
+   '(evil-want-Y-yank-to-eol nil)
+   '(helm-buffer-max-length nil)
+   '(helm-descbinds-disable-which-key nil)
+   '(ispell-dictionary "en_GB")
+   '(org-format-latex-options
+     '(:foreground default :background default :scale 1.2 :html-foreground "Black" :html-background "Transparent" :html-scale 1.0 :matchers
+                   ("begin" "$1" "$" "$$" "\\(" "\\[")))
+   '(org-transclusion-exclude-elements '(property-drawer keyword))
+   '(org-transclusion-extensions
+     '(org-transclusion-src-lines org-transclusion-font-lock org-transclusion-indent-mode))
+   '(safe-local-variable-values '((org-confirm-babel-evaluate)))
+   '(verilog-indent-level 2)
+   '(verilog-indent-level-behavioral 2)
+   '(verilog-indent-level-declaration 2)
+   '(verilog-indent-level-module 2)
+   '(writeroom-width 90))
+  (custom-set-faces
+   ;; custom-set-faces was added by Custom.
+   ;; If you edit it by hand, you could mess it up, so be careful.
+   ;; Your init file should contain only one such instance.
+   ;; If there is more than one, they won't work right.
+   '(highlight-parentheses-highlight ((nil (:weight ultra-bold))) t)
+   '(org-transclusion-fringe ((t (:foreground "magenta"))))
+   '(org-transclusion-source-fringe ((t (:foreground "gold")))))
 
-) 
+  )
