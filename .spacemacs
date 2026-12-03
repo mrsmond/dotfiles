@@ -45,12 +45,6 @@ This function should only modify configuration layer settings."
      git
      helm
      multiple-cursors
-     (org :variables
-          ;; See https://github.com/Somelauw/evil-org-mode/blob/master/doc/keythemes.org
-          ;; This will add todo keybindings, so I can use t on a TODO heading
-          org-want-todo-bindings t
-          org-enable-transclusion-support t
-          )
      spell-checking
      version-control
      ;; bookmarks
@@ -58,8 +52,22 @@ This function should only modify configuration layer settings."
      yaml
      csv
      octave
+     (org
+      :variables
+      ;; These spacemacs layer variables so need to go here not in my
+      ;; dgraham-org layer See
+      ;; https://github.com/Somelauw/evil-org-mode/blob/master/doc/keythemes.org
+      ;; This will add todo keybindings, so I can use t on a TODO heading
+      org-want-todo-bindings t
+      org-enable-transclusion-support t
+      org-enable-modern-support t
+      org-enable-transclusion-support t
+      )
      (llm-client :variables
                  llm-client-enable-gptel t)
+     ;; This is a meta layer for loading my config that is separated into
+     ;; different layers
+     dgraham
      )
 
    ;; List of additional packages that will be installed without being wrapped
@@ -71,22 +79,10 @@ This function should only modify configuration layer settings."
    ;; `:location' property: '(your-package :location "~/path/to/your-package/")
    ;; Also include the dependencies as they will not be resolved automatically.
    dotspacemacs-additional-packages '(
-                                      helm-org-rifle
-                                      helm-org
-                                      org-super-agenda
                                       rainbow-mode
                                       wgrep-helm
-                                      org-noter
                                       math-preview
-                                      org-ql
-                                      org-transclusion
-                                      org-modern
                                       elsqlite
-                                      vulpea
-                                      vulpea-journal
-                                      (vulpea-capf :location (recipe
-                                                              :fetcher github
-                                                              :repo "neonmei/vulpea-capf"))
                                       (gptel-oauth :location (recipe
                                                               :fetcher github
                                                               :repo "colobas/gptel-oauth"))
@@ -640,382 +636,6 @@ If you are unsure, try setting them in `dotspacemacs/user-config' first."
                 '((name . --queue-dispatch)))
     )
   )
-;; Wrap all my org config into one function
-;;
-;; I pasted in the elements to custom-set-variables from my previous .spacemacs
-;; but they would disappear after I reloaded it. So I've put it here.
-(defun dgraham/org-config ()
-  ;; Org mode org files to scan
-  ;;; This isn't recursive, but any more org files added to these
-  ;;; directories will automatically be included in the agenda
-  ;;; If you want both then do this:
-  ;;;   (load-library "find-lisp")
-  ;;;
-  ;;;   (add-hook 'org-agenda-mode-hook (lambda ()
-  ;;;   (setq org-agenda-files
-  ;;;         (find-lisp-find-files "~/Dropbox/GTD/ActiveProjects" "\.org$"))
-  ;;;   ))
-  (setq org-directory (expand-file-name (f-join (getenv "USERPROFILE") "ownCloud/org")))
-  ;; Even though I use vulpea, the notes are still under roam
-  (setq org-roam-directory (f-join org-directory "roam"))
-  ;; Put here to avoid org-roam from picking up template files as they have ID properties
-  (setq dgraham/org-template-directory (f-join org-directory "templates"))
-  (setq org-default-notes-file (f-join org-directory "inbox.org"))
-
-  ;; I use a hook to add files here that contain TODOs
-  (setq org-agenda-files (list (f-join org-directory "ast")))
-
-  ;; Define this here for consistency across files
-  (setq org-todo-keywords
-        '(
-          ;; TODO Workflow
-          (sequence
-           ;; Open states
-           ;; The first letter in brackets is the shortcut when changing state
-           ;; ! means add a timestamp, but no note
-           ;; @ mean add a note with timestamp
-           "TODO(t!)"
-           "NEXT(n!)"
-           "STARTED(s!)"
-           ;; Here the @ means a timestamped note on entry to the state, while
-           ;; on exit from the state as given by /, just add a timestamp, no
-           ;; note
-           "WAITING(w@/!)"
-           "|"
-           ;; Done states
-           "DONE(d!)"
-           "CANCELLED(c@)"
-           "DEFERRED(f@)"
-           )
-          ;; Question workflow
-          (sequence "OPEN(!)" "|" "ANSWERED(!)")
-          )
-        )
-
-  (setq org-agenda-skip-scheduled-if-done t
-        org-agenda-skip-deadline-if-done t)
-
-  ;; TODO Priorities are A, B, C, and D, with A highest
-  (setq org-priority-highest ?A
-        org-priority-default ?B
-        org-priority-lowest  ?D)
-
-  ;; Enable org-indent-mode by default, which indents text according to level
-  ;; and hides stars
-  ;; On a per-file basis this can be turned off with
-  ;; #+STARTUP: noindent
-  (setq org-startup-indented t)
-
-  ;; By default, org-refile will only consider top-level targets, change
-  ;; this to consider up to 5 levels down. Helm will display this as a
-  ;; long list
-  (setq org-refile-targets '((org-agenda-files :maxlevel . 5)))
-
-  ;; This must be off to allow helm create its list correctly
-  (setq org-outline-path-complete-in-steps nil)
-
-  ;; Create new parents
-  (setq org-refile-allow-creating-parent-nodes 'confirm)
-
-  ;; Put file name first, which also allows you to refile to a top-level
-  ;; heading
-  (setq org-refile-use-outline-path 'file)
-
-  ;; This is needed to stop occurrences of underscore being interpreted
-  ;; as subscripts (same for ^ as super-script)
-  (setq org-use-sub-superscripts '{})
-  (setq org-export-with-sub-superscripts '{})
-
-  (setq org-capture-templates
-        ;; Note the backtick so I cat use functions in constructing the list
-        `(
-          ("t" "Todo [inbox]" entry
-           ;; inbox gets used as a bucket so don't put it under Tasks like work.org
-           (file ,(concat org-directory "/inbox.org"))
-           "* TODO %?\n:LOGBOOK:\n- State \"TODO\"       from            %U\n:END:\nCreated from %a.")
-
-          ("a" "Acronym" entry
-           (file+headline ,(concat org-roam-directory "/ast/20220317161021-glossary.org") "Acronyms")
-           "* %^{Acronym}\n:PROPERTIES:\n:ID: %(org-id-new)\n:DESCRIPTION: %^{Description}\n:END:\n%?")
-
-          ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
-          ("r" "Reviews")
-          ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
-          ;; Reviews are under a different category for two reasons:
-          ;;   1. Although they are work based now, they should be for everything
-          ;;   2. Leads to a nicer grouping of weekly, monthly, and yearly
-          ("rw" "Weekly review" plain
-                                        ; target
-           ;; Make sure you manually create the folder with the year
-           (file dgraham/org-capture-target-for-weekly-review)
-
-                                        ; template
-           (file ,(concat dgraham/org-template-directory "/reviews/weekly_review.org"))
-           )
-          ;;("rm" "Monthly review" plain
-          ;; target
-          ;; template
-          ;;(file ,(concat dgraham/org-template-directory "/reviews/monthly_review.org"))
-                                        ; )
-          ;;("ry" "Yearly review" plain
-          ;;(file ,(concat dgraham/org-template-directory "/reviews/yearly_review.org"))
-          ;; )
-          )
-        )
-
-  ;; When I add a TODO I want this recorded with a time stamp as then I know
-  ;; when I created it
-  (setq org-treat-insert-todo-heading-as-state-change t)
-
-  ;; I have an org agenda layout with the TODOs as one buffer and the week
-  ;; agenda as another, so I need to make them sticky to have both at once. I
-  ;; have to refresh manually though
-  ;;(customize-set-variable org-agenda-sticky t)
-
-  ;; Put info on state changes of TODO keyword and CLOCK entries into the
-  ;; LOGBOOK drawer.
-  ;; No need to set org-clock-into-drawer as this sets it
-  (setq org-log-into-drawer t)
-
-  ;; Add notes when clocking out
-  (setq org-log-note-clock-out t)
-
-  ;; Before an image, add:
-  ;; #+ATTR_ORG: :width 300px
-  ;; or
-  ;; #+ATTR_ORG: :width 50%
-  ;;
-  ;; To change the width of the image. If that property isn't given it will
-  ;; display the image in it's original size
-  (setq org-image-actual-width nil)
-
-  ;;; From https://out-of-cheese-error.netlify.app/spacemacs-config
-  ;;;
-  ;;; Run command describe-char on the character to reveal the name, hex code
-  ;;; and font used to render (Hack doesn't render these symbols and used Deja Vu
-  ;;; Mono which looks horrible, so I installed Symbola).
-  ;;;
-  ;;; Use command insert-char then type the following names
-  ;;; ballot box (#x2610)= ☐
-  ;;; ballot box with check (#x2611) = ☑
-  ;;; shadowed white circle (#x274d) = ❍
-  ;;; #x means the number is in hex
-  ;;; the two numbers below are a range, see
-  ;;; http://www.fileformat.info/info/unicode/block/index.htm for ranges, this covers "Miscellaneous Symbols" and "Dingbats"
-  (set-fontset-font t '(#x2600 . #x27bf) "Symbola")
-
-  (add-hook 'org-mode-hook (lambda ()
-                             "Beautify Org Checkbox Symbol"
-                             (push '("[ ]" . "☐") prettify-symbols-alist)
-                             (push '("[X]" . "☑" ) prettify-symbols-alist)
-                             (push '("[-]" . "❍" ) prettify-symbols-alist)
-                             (prettify-symbols-mode)))
-
-  (add-hook 'org-mode-hook 'turn-on-auto-fill)
-
-  ;; Make sure the checkbox blends in and doesn't have a weird box around it.
-  ;; This assumes the zenburn theme.
-  ;; org-checkbox face not loaded until org-faces is loaded
-  (with-eval-after-load 'org-faces
-    (set-face-attribute 'org-checkbox
-                        nil
-                        :background "#3F3F3F"
-                        :foreground "#CC9393"
-                        :box nil
-                        )
-    )
-
-  ;; This requires the regex below to match the text to apply this face to
-  (defface org-checkbox-done-text
-    '((t (:foreground "#71696A")))
-    "Face for the text part of a checked org-mode checkbox.")
-
-  ;; From
-  ;; https://jft.home.blog/2019/07/17/use-unicode-symbol-to-display-org-mode-checkboxes/
-  ;; this is needed for the above face to work
-  (font-lock-add-keywords
-   'org-mode
-   `(("^[ \t]*\\(?:[-+*]\\|[0-9]+[).]\\)[ \t]+\\(\\(?:\\[@\\(?:start:\\)?[0-9]+\\][ \t]*\\)?\\[\\(?:X\\|\\([0-9]+\\)/\\2\\)\\][^\n]*\n\\)"
-      1 'org-checkbox-done-text prepend))
-   'append)
-
-  ;; Makes some things look nicer
-  (setq org-pretty-entities t
-        ;; show actually italicized text instead of /italicized text/
-        org-hide-emphasis-markers t
-        org-fontify-whole-heading-line t
-        org-fontify-done-headline t
-        org-fontify-quote-and-verse-blocks t
-        )
-
-  ;; Don't use bigger fonts for the headlines
-  (setq zenburn-scale-org-headlines nil)
-
-  (setq org-todo-keyword-faces
-        '(
-          ;; zenburn-red+2
-          ("STARTED" . (:foreground "#ECB3B3" :weight bold))
-          ;; zenburn-yellow
-          ("WAITING" . (:foreground "#F0DFAF" :weight bold))
-          ))
-
-  ;; By default, org-store-link is SPC a o l and org-insert-link is , i l. Make
-  ;; these both available under the major mode leader key (,)
-  (spacemacs/set-leader-keys-for-major-mode 'org-mode "<" 'org-store-link)
-  (spacemacs/set-leader-keys-for-major-mode 'org-mode ">" 'org-insert-link)
-
-  ;; Put helm-org-refile commands under , l (org-roam uses r)
-  ;;
-  ;; The m seems to be needed for the word rifle to be used as the name of the
-  ;; key prefix, otherwise it just says prefix. See ~/.emacs.d/layers/+emacs/org/packages.el
-  (spacemacs/declare-prefix-for-mode 'org-mode "ml" "rifle")
-  (spacemacs/set-leader-keys-for-major-mode 'org-mode "ll" 'helm-org-rifle)
-  (spacemacs/set-leader-keys-for-major-mode 'org-mode "lk" 'helm-org-rifle-current-buffer)
-
-  ;; helm-org integration
-  ;; org-set-tags changed to org-set-tags-command, see https://github.com/emacs-helm/helm-org/issues/3
-  (with-eval-after-load 'helm
-    (add-to-list 'helm-completing-read-handlers-alist '(org-capture . helm-org-completing-read-tags))
-    (add-to-list 'helm-completing-read-handlers-alist '(org-set-tags-command . helm-org-completing-read-tags))
-    )
-
-  ;; org-super-agenda layout - we need to set a custom agenda command because
-  ;; org-super-agenda takes the items given to it by org-agenda-list or
-  ;; org-todo-list etc. So to have both a week view with scheduled/deadline
-  ;; tasks and then other todo items categorised, we need to run multiple agenda
-  ;; commands
-  (org-super-agenda-mode t)
-  (setq org-agenda-custom-commands
-        '(("u" "Super view"
-           (
-            (agenda "" (;; The default is week, but that has the problem that
-                        ;; the same items appear in multiple days
-                        (org-agenda-span 'day)
-                        (org-super-agenda-groups
-                         '(
-                           (:discard
-                            ;; Can't use variables or functions without some
-                            ;; sort of escaping of data, which I don't know how
-                            ;; to do
-                            (:file-path "/home/dgraham/owncloud/org/[^/]*\.org$")
-                            )
-                           (:name "Today"
-                                  :time-grid t
-                                  :scheduled today
-                                  :deadline today
-                                  )
-                           (:name "Overdue"
-                                  :time-grid t
-                                  :deadline past)
-                           (:name "Re-schedule"
-                                  :time-grid t
-                                  :scheduled past)
-                           (:name "Due Soon"
-                                  :time-grid t
-                                  :deadline future)
-                           )))
-                    ) ;; agenda
-            (alltodo "" (
-                         ;; Get rid of the default header "Global list of ..."
-                         (org-agenda-overriding-header "")
-                         (org-super-agenda-groups
-                          '(
-                            (:discard
-                             ;; Can't use variables or functions without some
-                             ;; sort of escaping of data, which I don't know how
-                             ;; to do
-                             (:file-path "/home/dgraham/owncloud/org/[^/]*\.org$")
-                             )
-                            (:name " Next "
-                                   :and (
-                                         :todo "NEXT"
-                                         :not (:tag "someday")
-                                         )
-                                   )
-                            (:name " Started "
-                                   :and (
-                                         :todo "STARTED"
-                                         :not (:tag "someday")
-                                         )
-                                   )
-                            (:name " Waiting "
-                                   :and (
-                                         :todo "WAITING"
-                                         :not (:tag "someday")
-                                         )
-                                   )
-                            (:name " Waiting (Someday)"
-                                   :and (
-                                         :todo "WAITING"
-                                         :tag "someday"
-                                         )
-                                   )
-                            ;; If you don't have this all other items will be
-                            ;; put into a separate category
-                            (:discard (:anything t))
-                            )))
-                     ) ;; alltodo
-            ))) ;; org-agenda-custom-commands value
-        )  ;; setq
-
-  ;; Hide tags from the agenda view that match these tags
-  ;; If you want to OR strings instead of \\| you can use:
-  ;;  (regexp-opt '("tag1" "tag2" "tag3"))
-  ;;(setq org-agenda-hide-tags-regexp (regexp-opt '("project" "question" "has_todo")))
-  ;; Or just remove them all
-  (setq org-agenda-remove-tags t)
-
-  ;; Widen the category in the agenda views
-  (setq org-agenda-prefix-format
-        '((agenda . " %i %-20:c%?-12t% s")
-          (todo . " %i %-20:c")
-          (tags . " %i %-20:c")
-          (search . " %i %-20:c")))
-
-
-  ;; When storing and inserting links, use the existing ID (set by
-  ;; org-id-get-create) as the link instead of the text of the headline
-  (setq org-id-link-to-org-use-id 'use-existing)
-
-  ;; Add an ID to every TODO, I don't exclude it from org-roam because I want
-  ;; the two-way linking
-  (advice-add 'org-insert-todo-heading :after #'org-id-get-create)
-
-  ;; Not sure what the advice way of doing this is
-  (add-hook 'org-capture-mode-hook
-            #'org-id-get-create)
-
-  ;; In combination with org-id-complete-link defined later, this allows
-  ;; completion of headings with IDs when inserting a link
-  (org-link-set-parameters "id"
-                           :complete 'org-id-complete-link)
-
-  ;; Define a new super group category for org-super-agenda and org-ql
-  (org-super-agenda--def-auto-group project "their project name"
-    :key-form (org-super-agenda--when-with-marker-buffer (org-super-agenda--get-marker item)
-                (if (string= (buffer-name) "work.org")
-                    ;; old project or one-off tasks or someday in work.org
-                    (when (org-up-heading-safe) (org-get-heading 'notags 'notodo))
-                  ;; new project in an org-roam node
-                  (car (cdr (car (org-collect-keywords '("TITLE")))))
-                  )))
-
-  (org-add-link-type "outlook" 'org-outlook-open)
-
-  (spacemacs/set-leader-keys-for-major-mode 'org-mode "/" 'dgraham/yank-link)
-  (spacemacs/set-leader-keys-for-major-mode 'org-mode "@" 'dgraham/yank-link-href)
-
-  (org-babel-do-load-languages
-   'org-babel-load-languages (quote ((emacs-lisp . t)
-                                     (sqlite . t)
-                                     (python . t))))
-
-  ;; If on Windows
-  ;; Commented out as I didn't get babel SQL to work with in-built sqlite
-  ;;(setq org-babel-sqlite3-command emacsql-sqlite-executable)
-  ;;(setq shell-command-switch "/c")
-
-  ) ;; dgraham/org-config
 
 
 (defun dotspacemacs/user-config ()
@@ -1036,9 +656,6 @@ before packages are loaded."
   (setq auto-mode-alist (append '(("\\.tt$" . tt-mode)) auto-mode-alist))
   (setq auto-mode-alist (append '(("\\.tt2$" . tt-mode)) auto-mode-alist))
   (setq auto-mode-alist (append '(("\\.t$" . perl-mode)) auto-mode-alist))
-
-  ;; All my org config in one function
-  (dgraham/org-config)
 
   ;; Avoid emacs prompting every time you visit a file where there is a
   ;; .dir-locals.el in the directory hierarchy
@@ -1128,266 +745,13 @@ before packages are loaded."
     (elsqlite-evil-setup)
     )
 
-  (use-package vulpea
-    :init
-    ;; In init, setq is needed
-    (setq vulpea-db-sync-directories (list org-roam-directory))
-    ;; org-roam compatibility
-    (setq vulpea-db-exclude-property "ROAM_EXCLUDE")
-    (setq vulpea-buffer-alias-property "ROAM_ALIASES")
-    :config
-    (vulpea-db-autosync-mode +1)
-    )
-
-  (use-package vulpea-journal
-    :after (vulpea vulpea-ui)
-    :config
-    (vulpea-journal-setup)
-    :bind
-    (
-     ("<f5>" . vulpea-journal-previous)
-     ("<f6>" . vulpea-journal-next)
-     )
-    )
-
-  (require 'vulpea-capf)
-  (add-hook 'org-mode-hook #'vulpea-capf-mode)
-
   (setq
    gpt-model 'claude-opus-5-5
    gpt-backend
    (gptel-make-anthropic-oauth "Claude-OAuth"
      :stream t
      :models '(claude-haiku-5-5 claude-sonnet-5-5 claude-opus-5-5)))
-
-  (spacemacs/set-leader-keys-for-major-mode 'org-mode "rf" 'vulpea-find)
-  (spacemacs/set-leader-keys-for-major-mode 'org-mode "ri" 'vulpea-insert)
-  (spacemacs/set-leader-keys-for-major-mode 'org-mode "rb" 'vulpea-find-backlink)
-  (spacemacs/set-leader-keys-for-major-mode 'org-mode "rj" 'vulpea-journal)
-
-  (spacemacs/set-leader-keys-for-major-mode 'org-mode "rdg" 'vulpea-journal-today)
-  (spacemacs/set-leader-keys-for-major-mode 'org-mode "rdd" 'vulpea-journal-date)
-
   ) ;; dotspacemacs/user-config
-
-;; Make sure that clicking on the X button of the window doesn't close
-;; emacs without a prompt
-(defadvice handle-delete-frame (around my-handle-delete-frame-advice activate)
-  "Ask for confirmation before deleting the last frame"
-  (let ((frame   (posn-window (event-start event)))
-        (numfrs  (length (frame-list))))
-    (when (or (> numfrs 1) (y-or-n-p "Really exit Emacs? "))
-      ad-do-it)))
-
-(defun dgraham/copy-file-name-to-clipboard ()
-  "Copy the current buffer file name to the clipboard."
-  (interactive)
-  (let ((filename (if (equal major-mode 'dired-mode)
-                      default-directory
-                    (buffer-file-name))))
-    (when filename
-      (kill-new filename)
-      (message "Copied buffer file name '%s' to the clipboard." filename))))
-
-
-;; From https://emacsredux.com/blog/2013/06/21/eval-and-replace/
-(defun eval-and-replace ()
-  "Replace the preceding sexp with its value."
-  (interactive)
-  (backward-kill-sexp)
-  (condition-case nil
-      (prin1 (eval (read (current-kill 0)))
-             (current-buffer))
-    (error (message "Invalid expression")
-           (insert (current-kill 0)))))
-
-(defun dgraham/insert-meeting-headline ()
-  (interactive)
-  (helm :sources
-        ;; This is a macro to make building a source list for a file easier
-        ;; (helm-source-in-file underneath)
-        (helm-build-in-file-source
-            ;; Name of source
-            "Meetings"
-            ;; The file where to get the strings, one per line
-            (expand-file-name (f-join org-directory "ast/meeting_headlines.txt"))
-          ;; What to do with the selected candidate(s)
-          :action (helm-make-actions "Insert" (lambda (candidate) (insert candidate)))
-          )
-        )
-  )
-
-;; This is for yasnippet org-roam-daily-entry
-(defun dgraham/select-meeting-headline ()
-  (interactive)
-  (helm :sources
-        ;; This is a macro to make building a source list for a file easier
-        ;; (helm-source-in-file underneath)
-        (helm-build-in-file-source
-            ;; Name of source
-            "Meetings"
-            ;; The file where to get the strings, one per line
-            (expand-file-name (f-join org-directory "ast/meeting_headlines.txt"))
-          ;; What to do with the selected candidate(s)
-          :action (helm-make-actions "Select" (lambda (candidate) (concat "" candidate)))
-          )
-        )
-  )
-
-;; This is used in yasnippet org-roam-daily-entry
-(defun dgraham/format-decoded-time (time)
-  (let* (
-         (hour (decoded-time-hour time))
-         (min (decoded-time-minute time))
-         )
-    (format "%02d:%02d" hour min)
-    )
-  )
-
-;; This function exists in the Windows version of Emacs, but since I'm running
-;; this through WSL it's the Linux version of Emacs, which doesn't have this
-;; command
-;; https://github.com/microsoft/WSL/issues/3907
-(when (and (eq 'system-type 'gnu/linux)
-           (getenv "WSLENV"))
-
-  (defun w32-shell-execute (operation document &optional parameters show-flag)
-    (if (and operation (not (string= "open" operation)))
-        (error "Don't know how to open %s" document)
-      (call-process "/mnt/c/Windows/System32/cmd.exe" nil nil t "/c" "start" "\"\""
-                    (concat ""
-                            (replace-regexp-in-string "^/mnt/c/" "c:/" document)
-                            "")
-                    )
-      )
-    )
-  )
-
-;; https://github.com/novoid/dot-emacs/blob/master/config.org#links-to-outlook-entities
-(defun org-outlook-open (id)
-  "Open the Outlook item identified by ID.  ID should be an Outlook GUID."
-  ;; See my definition of this function above
-
-  ;; You need to register outlook URL protocol handler in Windows, see
-  ;; /mnt/c/Users/derek.graham/Documents/register_outlook_url_protocol.reg,
-  ;; taken from
-  ;; https://webcache.googleusercontent.com/search?q=cache:KFY1If26XpcJ:https://it.knightnet.org.uk/2014/06/outlook-2013-url-protocol-handler.html&cd=1&hl=en&ct=clnk&gl=uk&client=firefox-b-d]
-  (w32-shell-execute "open" (concat "outlook:" id))
-  ;; If this doesn't work then we'll need to call Outlook directly
-  ;;(w32-shell-execute "open"
-  ;;                   "C:\Program Files\Microsoft Office\root\Office16\OUTLOOK.EXE"
-  ;;                   (concat "/select " "outlook:" id))
-  )
-
-;; https://emacs.stackexchange.com/questions/63037/fast-way-to-copy-a-link-at-point-in-org-mode
-;; This copies the org syntax for the link including the square brackets
-(defun dgraham/yank-link ()
-  (interactive)
-  (let* ((context (org-element-context))
-         (type (org-element-type context))
-         (beg (org-element-property :begin context))
-         (end (org-element-property :end context)))
-    (when (eq type 'link)
-      (copy-region-as-kill beg end))))
-
-;; I created this to get the href
-(defun dgraham/yank-link-href ()
-  (interactive)
-  (let* ((context (org-element-context))
-         (type (org-element-type context))
-         )
-    (when (eq type 'link)
-      (kill-new (org-element-property :raw-link context)))))
-
-;; See https://emacs.stackexchange.com/questions/12391/insert-org-id-link-at-point-via-outline-path-completion
-;;
-;; This allows you to get completion on linking to headings (e.g. TODOs) with
-;; IDs
-(defun org-id-complete-link (&optional arg)
-  "Create an id: link using completion"
-  (concat "id:"
-          (org-id-get-with-outline-path-completion)))
-
-;; See https://emacs.stackexchange.com/questions/60690/change-font-size-globally-with-a-shortcut
-;; focus-in-hook is obsolete, so I changed it
-(defun dgraham/change-font-size (new-size)
-  "Change the font size to the given value"
-  (interactive "nNew font size: ")
-  (set-face-attribute 'default nil :height (* 10 new-size))
-  )
-
-(defun dgraham/adjust-font-size-based-on-display ()
-  (interactive)
-  (let ((display-width (nth 3 (assq 'geometry (frame-monitor-attributes))))
-        )
-    (dgraham/change-font-size
-     (cond ((<= display-width 1920) 12) ;; = Work laptop
-           ((<= display-width 2560) 12) ;; UWHD
-           ((<= display-width 4096) 10) ;; = my and work monitor
-           )
-     )
-    )
-  )
-
-;; Used in org-capture template
-;; E.g. (dgraham/format-string-from-prompt "%G-W%V")
-(defun dgraham/format-time-string-from-prompt (string)
-  "Pass a string that format-string understands but based upon the
-date the user provides."
-  (format-time-string string (org-read-date nil 'totime nil "Review date: "))
-  )
-
-(defun dgraham/org-capture-target-for-weekly-review ()
-  (let* (
-         (review-date (org-read-date nil 'totime nil "Review date: "))
-         ;; %G is the ISO week year as there can be some seemingly odd
-         ;; situations where the ISO week number doesn't match the Gregorian
-         ;; date.
-         (review-date-string (format-time-string "/reviews/%G/%G-W%V-weekly_review.org" review-date))
-         )
-    ;; time-prompt isn't recognised and neither is C-1 to org-capture, looking
-    ;; at the source code, it uses this, but doesn't work either. However, I use
-    ;; it in the template file to get the review date not the current date.
-    (setq org-overriding-default-time review-date)
-    (concat org-roam-directory review-date-string)
-    )
-  )
-
-(require 'ansi-color)
-(defun dgraham/display-ansi-colors ()
-  (interactive)
-  (ansi-color-apply-on-region (point-min) (point-max)))
-
-;; It is the opposite of fill-paragraph
-;; See https://emacs.stackexchange.com/a/2608
-(defun unfill-paragraph ()
-  "Takes a multi-line paragraph and makes it into a single line of text."
-  (interactive)
-  (let ((fill-column (point-max)))
-    (fill-paragraph nil)))
-
-;; See https://www.emacswiki.org/emacs/UnfillRegion
-(defun unfill-region (beg end)
-  "Unfill the region, joining text paragraphs into a single
-    logical line.  This is useful, e.g., for use with
-    `visual-line-mode'."
-  (interactive "*r")
-  (let ((fill-column (point-max)))
-    (fill-region beg end)))
-
-
-(defun dgraham/vulpea-target-for-work-person ()
-  '(:file-name "ast/${timestamp}_${slug}.org")
-  )
-
-(defun dgraham/vulpea-template-for-work-person ()
-  '(
-    :tags ("person")
-    :head "#+category: person"
-    :properties (("CREATED" . "%<[%Y-%m-%d]>"))
-    :body "\n * Questions\n"
-    )
-  )
 
 ;; Do not write anything past this comment. This is where Emacs will
 ;; auto-generate custom variable definitions.
@@ -1405,12 +769,6 @@ This function is called at the very end of Spacemacs initialization."
    '(helm-buffer-max-length nil)
    '(helm-descbinds-disable-which-key nil)
    '(ispell-dictionary "en_GB")
-   '(org-format-latex-options
-     '(:foreground default :background default :scale 1.2 :html-foreground "Black" :html-background "Transparent" :html-scale 1.0 :matchers
-                   ("begin" "$1" "$" "$$" "\\(" "\\[")))
-   '(org-transclusion-exclude-elements '(property-drawer keyword))
-   '(org-transclusion-extensions
-     '(org-transclusion-src-lines org-transclusion-font-lock org-transclusion-indent-mode))
    '(safe-local-variable-values '((org-confirm-babel-evaluate)))
    '(verilog-indent-level 2)
    '(verilog-indent-level-behavioral 2)
@@ -1425,5 +783,4 @@ This function is called at the very end of Spacemacs initialization."
    '(highlight-parentheses-highlight ((nil (:weight ultra-bold))) t)
    '(org-transclusion-fringe ((t (:foreground "magenta"))))
    '(org-transclusion-source-fringe ((t (:foreground "gold")))))
-
   )
