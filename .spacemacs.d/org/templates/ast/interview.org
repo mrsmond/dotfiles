@@ -1,0 +1,22 @@
+:PROPERTIES:
+:ID: ${id}
+:CREATED: %u
+:END:
+#+title: Interview of ${title}
+#+FILETAGS: :work:ast:interview:
+
+Created from %a.
+
+* Position
+
+* Relevant Experience
+
+* Ability to cope with ambiguity
+
+* Analytic capabilities
+
+* Communication skills
+
+* Summary
+
+* Recommendation

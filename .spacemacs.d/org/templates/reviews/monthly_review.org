@@ -1,0 +1,21 @@
+:PROPERTIES:
+:ID: %(org-id-new)
+:CREATED: %u
+:END:
+#+title: Monthly Review %<%Y %h>
+#+CATEGORY: review
+#+FILETAGS: :review:monthly_review:
+#+STARTUP: show2levels
+
+* Get Creative
+1. Review someday list 
+   - Can some projects/actions should be moved to the list of current
+     projects/the next actions list?
+   - If you're adding a new project on your projects list, make sure to figure
+     out its next physical, visible action and put it on the next actions list
+     as well
+   - Archive or delete items no longer of interest
+2. Be Creative and Courageous
+   - Any new, wonderful, hare-brained, creative, thought-provoking, risk-taking
+     ideas to add into your system???
+     

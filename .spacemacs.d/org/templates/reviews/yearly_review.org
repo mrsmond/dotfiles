@@ -1,0 +1,8 @@
+:PROPERTIES:
+:ID: %(org-id-new)
+:CREATED: %u
+:END:
+#+title: Yearly Review %<%Y>
+#+CATEGORY: review
+#+FILETAGS: :review:yearly_review:
+#+STARTUP: show2levels

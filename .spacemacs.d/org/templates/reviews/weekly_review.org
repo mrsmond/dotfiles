@@ -1,0 +1,72 @@
+:PROPERTIES:
+:ID: %(org-id-new)
+:CREATED: %u
+:ROAM_EXCLUDE: t
+:END:
+#+title: Weekly Review %(format-time-string "%G-W%V" org-overriding-default-time)
+#+CATEGORY: review
+#+FILETAGS: :review:weekly_review:
+
+Taken from [[id:308d8939-659b-4190-bc54-5aeec90ad612][GTD Weekly Review]], but I've only kept part of the "Get Creative"
+section here to review the someday/maybe list as I now put any action I don't
+plan to do this week there. The monthly review has the rest of it.
+
+Processing email should be done regularly every day to make this step less time
+consuming.
+
+* Get Clear
+1. [ ] Collect Loose Papers and Materials
+   - [ ] Gather all accumulated business cards, receipts, and miscellaneous
+     paper-based materials into your in-tray.
+   - [ ] Sync inbox.org between phone and computer
+2. [ ] Get "IN" to Zero
+   - Process completely all outstanding paper materials
+   - [ ] my journal with meeting notes
+   - [ ] emails
+   - [ ] inbox.org
+3. [ ] Empty Your Head
+   - Put in writing and process any uncaptured new projects, action items,
+     waiting for's, someday maybe's, etc.
+
+* Get Current
+1. [ ] Update org-roam node [[id:185155b6-6250-4ff3-bd42-a2cf1790d769][Weekly Achievements]] based on my daily journal
+2. [ ] Review next actions list
+   - See [[id:96e82a0d-b909-4af7-9b36-e4c1ba6d40bf][Work Projects]] 
+   - [ ] Make sure each project has at least one next action.
+   - [ ] Make sure that each action on your next actions list is actually something
+     you want or need to do if you have the time during the coming week. If not,
+     move it (and/or the project it belongs to) to your someday/maybe list or-if
+     you don't think you will ever do it-remove it completely. (Be honest with
+     yourself.)
+3. [ ] Review project actions
+   - In org-mode
+   - In OneNote
+   - Can any be closed?
+   - This is quite involved as it requires analysing every task in a project
+4. [ ] Review scheduled or tasks with deadlines
+   - [ ] Look in org agenda weekly view
+   - Any outstanding past actions?
+   - Upcoming tasks
+     - Is the date still correct?
+   - [ ] Look at my Outlook calendar for next two weeks
+   - [ ] Look at [[id:be9e3def-9809-45ae-9d8a-37bc6e457d1a][My High Level Plan]] 
+5. [ ] Review WAITING for tasks
+   - Am I still waiting? If not, move to a different state
+   - Is the date still correct? Does it need moving into the future?
+   - [ ] Look at org-agenda and filter by type
+   - [ ] Look at Outlook tasks
+6. [ ] Close any open loops - example trigger list (any new actions go into the Inbox)
+   - Boss 
+   - Co-workers 
+   - Projects started, not completed 
+   - Projects that need to be started
+   - People I need to get back to
+     
+* Get Creative
+1. [ ] Review someday list 
+   - Can some projects/actions should be moved to the list of current
+     projects/the next actions list?
+   - If you're adding a new project on your projects list, make sure to figure
+     out its next physical, visible action and put it on the next actions list
+     as well
+   - Archive or delete items no longer of interest

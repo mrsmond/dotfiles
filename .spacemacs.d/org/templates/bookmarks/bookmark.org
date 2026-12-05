@@ -1,0 +1,11 @@
+:PROPERTIES:
+:CREATED: %u
+:END:
+#+title: ${title}
+#+category: bookmark
+#+FILETAGS: bookmark
+
+#+BEGIN_QUOTE
+${body}
+#+END_QUOTE
+

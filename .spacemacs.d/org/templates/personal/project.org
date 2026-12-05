@@ -1,0 +1,16 @@
+:PROPERTIES:
+:ID: ${id}
+:CREATED: %u
+:END:
+#+title: ${title} Project
+#+CATEGORY: personal
+#+FILETAGS: :project:personal:
+#+STARTUP: show2levels
+
+See [[id:342f63c6-b547-47aa-be07-e815e8d1b9a5][Personal Projects]].
+
+Desired outcome:
+
+* Tasks [/]
+
+* Reference

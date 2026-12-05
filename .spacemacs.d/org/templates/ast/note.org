@@ -1,0 +1,8 @@
+:PROPERTIES:
+:ID: ${id}
+:CREATED: %u
+:END:
+#+title: ${title}
+#+category: work
+#+FILETAGS: :work:ast:
+

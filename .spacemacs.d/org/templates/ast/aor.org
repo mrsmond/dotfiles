@@ -1,0 +1,14 @@
+:PROPERTIES:
+:ID: ${id}
+:CREATED: %u
+:END:
+#+title: ${title} AoR
+#+CATEGORY: work
+#+FILETAGS: :work:ast:aor:
+#+STARTUP: show2levels
+
+See [[id:ececf2d4-0d38-48de-8b73-1e1711833c1a][Areas of Responsibility]].
+
+Description:
+
+* Projects [/]
