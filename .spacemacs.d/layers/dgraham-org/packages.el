@@ -38,6 +38,9 @@
 ;;   define the functions `dgraham-org/pre-init-PACKAGE' and/or
 ;;   `dgraham-org/post-init-PACKAGE' to customize the package as it is loaded.
 
+
+;; From 
+
 ;;; Code:
 
 (defconst dgraham-org-packages
@@ -355,12 +358,6 @@ Each entry is either:
 
   )
 
-(defun dgraham-org/init-org-modern ()
-  (use-package org-modern
-    )
-  (with-eval-after-load 'org (global-org-modern-mode))
-  )
-
 ;; I don't use some of these packages very regularly so I can defer their
 ;; loading under one of it's commands is invoked
 (defun dgraham-org/init-org-noter ()
@@ -372,6 +369,12 @@ Each entry is either:
   (use-package org-ql
     :defer t
     :commands (org-ql-search org-ql-view org-ql-find)))
+
+(defun dgraham-org/init-org-super-agenda ()
+  (use-package org-super-agenda
+    :defer t
+    )
+  )
 
 (defun dgraham-org/post-init-org-super-agenda ()
 
@@ -464,12 +467,3 @@ Each entry is either:
                                                                                            (car (cdr (car (org-collect-keywords '("TITLE")))))
                                                                                            )))
   )
-
-
-(defun dgraham-org/init-org-transclusion ()
-  (use-package org-transclusion
-    :defer t
-    :commands (org-transclusion-mode
-               org-transclusion-add
-               org-transclusion-remove
-               org-transclusion-make-from-link)))

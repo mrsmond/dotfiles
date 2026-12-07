@@ -81,6 +81,8 @@ Each entry is either:
     ;; org-roam compatibility
     (setq vulpea-db-exclude-property "ROAM_EXCLUDE")
     (setq vulpea-buffer-alias-property "ROAM_ALIASES")
+    (setq vulpea-find-default-create-fn #'dgraham/vulpea-create-typed)
+    (setq vulpea-insert-default-note-fn #'dgraham/vulpea-create-typed)
     :config
     (vulpea-db-autosync-mode +1)
     )

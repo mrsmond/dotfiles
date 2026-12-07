@@ -1,4 +1,5 @@
-;; config.el is loaded before the package
+;; config.el is loaded before the packages defined in packages.el are loaded,
+;; although packages.el is loaded before config.el
 
 ;; Org mode org files to scan
 ;;; This isn't recursive, but any more org files added to these
@@ -15,8 +16,8 @@
 ;; Even though I use vulpea, the notes are still under roam
 (setq org-roam-directory (file-name-concat org-directory "roam"))
 
-;; Put here to avoid org-roam from picking up template files as they have ID properties
-(setq dgraham/org-template-directory (file-name-concat org-directory "templates"))
+;; Version controlled in my dotfiles repo
+(setq dgraham/org-template-directory (expand-file-name "~/.spacemacs.d/org/templates"))
 
 (setq org-default-notes-file (file-name-concat org-directory "inbox.org"))
 

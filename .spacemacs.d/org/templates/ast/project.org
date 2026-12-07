@@ -1,12 +1,3 @@
-:PROPERTIES:
-:ID: ${id}
-:CREATED: %u
-:END:
-#+title: ${title} Project
-#+CATEGORY: work
-#+FILETAGS: :work:ast:project:
-#+STARTUP: show2levels
-
 See [[id:96e82a0d-b909-4af7-9b36-e4c1ba6d40bf][Projects]].
 
 Desired outcome:
