@@ -750,7 +750,13 @@ before packages are loaded."
    gpt-backend
    (gptel-make-anthropic-oauth "Claude-OAuth"
      :stream t
-     :models '(claude-haiku-5-5 claude-sonnet-5-5 claude-opus-5-5 claude-opus-4-8)))
+     :models '(claude-haiku-5-5 claude-sonnet-5-5 claude-opus-5-5 claude-opus-4-8))
+   gptel-default-mode 'org-mode
+   )
+
+  ;; Scroll the gptel window automatically
+  (add-hook 'gptel-post-stream-hook 'gptel-auto-scroll)
+
   ) ;; dotspacemacs/user-config
 
 ;; Do not write anything past this comment. This is where Emacs will

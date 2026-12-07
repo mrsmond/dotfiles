@@ -1,5 +1,5 @@
-;; config.el is loaded before the packages defined in packages.el are loaded,
-;; although packages.el is loaded before config.el
+;; These variables are needed for both dgraham-org and dgraham-vulpea, so they
+;; are here because this file will be loaded before those layers
 
 ;; Org mode org files to scan
 ;;; This isn't recursive, but any more org files added to these
