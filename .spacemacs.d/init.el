@@ -746,11 +746,11 @@ before packages are loaded."
     )
 
   (setq
-   gpt-model 'claude-opus-5-5
+   gpt-model 'claude-opus-4-8
    gpt-backend
    (gptel-make-anthropic-oauth "Claude-OAuth"
      :stream t
-     :models '(claude-haiku-5-5 claude-sonnet-5-5 claude-opus-5-5)))
+     :models '(claude-haiku-5-5 claude-sonnet-5-5 claude-opus-5-5 claude-opus-4-8)))
   ) ;; dotspacemacs/user-config
 
 ;; Do not write anything past this comment. This is where Emacs will
