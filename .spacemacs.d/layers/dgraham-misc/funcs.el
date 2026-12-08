@@ -81,6 +81,16 @@
         )
   )
 
+;; This is used in yasnippet to create a meeting headline in a journal entry
+(defun dgraham/format-decoded-time (time)
+  (let* (
+         (hour (decoded-time-hour time))
+         (min (decoded-time-minute time))
+         )
+    (format "%02d:%02d" hour min)
+    )
+  )
+
 ;; https://emacs.stackexchange.com/questions/63037/fast-way-to-copy-a-link-at-point-in-org-mode
 ;; This copies the org syntax for the link including the square brackets
 (defun dgraham/yank-link ()

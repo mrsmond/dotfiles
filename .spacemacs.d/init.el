@@ -635,6 +635,22 @@ If you are unsure, try setting them in `dotspacemacs/user-config' first."
                         (setq async--cb callback)))))
                 '((name . --queue-dispatch)))
     )
+
+  ;; This needs to go here as layers loaded by the dgraham layer need it and
+  ;; there doesn't seem a way to enforce dependencies
+  ;; NOTE: USERPROFILE != $HOME
+  (setq org-directory (expand-file-name (file-name-concat (getenv "USERPROFILE") "ownCloud/org")))
+
+  ;; Even though I use vulpea, the notes are still under roam
+  (setq org-roam-directory (file-name-concat org-directory "roam"))
+
+  ;; Version controlled in my dotfiles repo
+  (setq dgraham/org-template-directory (expand-file-name "~/.spacemacs.d/org/templates"))
+
+  (setq org-default-notes-file (file-name-concat org-directory "inbox.org"))
+
+  ;; I use a hook to add files here that contain TODOs
+  (setq org-agenda-files (list (file-name-concat org-directory "ast")))
   )
 
 
