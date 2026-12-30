@@ -39,7 +39,7 @@
 ;;   `dgraham-org/post-init-PACKAGE' to customize the package as it is loaded.
 
 
-;; From 
+;; From
 
 ;;; Code:
 
@@ -328,6 +328,8 @@ Each entry is either:
   ;; Don't use bigger fonts for the headlines
   (setq zenburn-scale-org-headlines nil)
 
+  ;; This is overridden by org-modern-todo-faces, but I'm keeping it in case
+  ;; org-modern isn't enabled
   (setq org-todo-keyword-faces
         '(
           ;; zenburn-red+2
@@ -459,11 +461,27 @@ Each entry is either:
 
   ;; Define a new super group category for org-super-agenda and org-ql
   (org-super-agenda--def-auto-group project "their project name"
-                                    :key-form (org-super-agenda--when-with-marker-buffer (org-super-agenda--get-marker item)
-                                                                                         (if (string= (buffer-name) "work.org")
-                                                                                             ;; old project or one-off tasks or someday in work.org
-                                                                                             (when (org-up-heading-safe) (org-get-heading 'notags 'notodo))
-                                                                                           ;; new project in an org-roam node
-                                                                                           (car (cdr (car (org-collect-keywords '("TITLE")))))
-                                                                                           )))
+    :key-form (org-super-agenda--when-with-marker-buffer (org-super-agenda--get-marker item)
+                (if (string= (buffer-name) "work.org")
+                    ;; old project or one-off tasks or someday in work.org
+                    (when (org-up-heading-safe) (org-get-heading 'notags 'notodo))
+                  ;; new project in an org-roam node
+                  (car (cdr (car (org-collect-keywords '("TITLE")))))
+                  )))
+  )
+
+(defun dgraham-org/post-init-org-modern ()
+
+  ;; For some reason, I need to increase the height by 1.2, otherwise the text
+  ;; for these keywords is smaller than the others. I'm inheriting from
+  ;; org-modern-label which sets the height to 0.8 so is there some cumulative
+  ;; effect?
+  (setq org-modern-todo-faces
+        '(
+          ;; zenburn-red+2
+          ("STARTED" :inherit (org-todo org-modern-label) :weight semibold :inverse-video t :foreground "#ECB3B3" :height 1.2)
+          ;; zenburn-yellow
+          ("WAITING" :inherit (org-todo org-modern-label) :weight semibold :inverse-video t :foreground "#F0DFAF" :height 1.2)
+          )
+        )
   )
